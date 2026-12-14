@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>DeskBuddy v3 – Wiring Bench</title>
+<meta name="claude:search" content="Interactive wiring bench for the DeskBuddy v3 ESP32 / ESP8266 desk robot. A realistic ESP dev board is wired with jumper wires to an ST7789 TFT showing a live animated face, a TTP223 touch pad, an active buzzer and an optional servo. Choose board and display, trace wires, check pin conflicts, tap the pad to beep.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{--bg:#eceee9;--panel:#fbfbf8;--panel2:#e2e5de;--ink:#151a1f;--mut:#566069;--line:#cfd4cb;--gold:#9a6a00;--ok:#13703a;--warn:#9a5200;--bad:#b3261e;--btn:#fff;
+--disp:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1115;--panel:#151b21;--panel2:#1d252d;--ink:#e9eef2;--mut:#93a0ab;--line:#28323b;--gold:#e8b650;--ok:#5fe39a;--warn:#ffb454;--bad:#ff7b72;--btn:#1d252d}}
+:root[data-theme="dark"]{--bg:#0d1115;--panel:#151b21;--panel2:#1d252d;--ink:#e9eef2;--mut:#93a0ab;--line:#28323b;--gold:#e8b650;--ok:#5fe39a;--warn:#ffb454;--bad:#ff7b72;--btn:#1d252d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+main{max-width:1040px;margin:auto;padding:22px 16px 40px}
+h1{font:800 clamp(34px,6vw,58px)/1 var(--disp);letter-spacing:-.02em;margin:0 0 8px}
+h2{font:600 20px/1.2 var(--disp);margin:0 0 10px}
+.lede{color:var(--mut);max-width:60ch;margin:0 0 18px;font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.grp>span{color:var(--mut);font-size:13px;margin-right:2px}
+button,select{font:500 13.5px var(--body);color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:999px;padding:6px 13px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+select{border-radius:10px;padding:6px 10px}button:active{transform:scale(.97)}
+button[aria-pressed="true"],button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.stage{position:relative;background:#0b0f13 radial-gradient(circle at 1px 1px,#1a222a 1px,transparent 1.5px) 0 0/22px 22px;border:1px solid #1f2a33;border-radius:18px;padding:10px;overflow:hidden}
+.stage .scroll{overflow-x:auto}svg{display:block;width:100%;min-width:780px;height:auto}
+svg text{font-family:var(--body)}.mt{fill:#e8edf2;font-size:13px;font-weight:600}.pl{fill:#cfd8e0;font:500 11px var(--mono)}.bl{fill:#e8edf2;font:500 11.5px var(--mono)}
+.wg{cursor:pointer;transition:opacity .15s}svg.dim .wg:not(.on){opacity:.14}.wg.on .wc{stroke-width:6.5;filter:drop-shadow(0 0 5px currentColor)}
+.wo{fill:none;stroke:#000;stroke-opacity:.5;stroke-width:8;stroke-linecap:round}.wc{fill:none;stroke-width:4.5;stroke-linecap:round;transition:stroke-width .15s}
+.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.pulse{stroke-dasharray:10 8;animation:fl .4s linear 4}@keyframes fl{to{stroke-dashoffset:-36}}
+.waves path{fill:none;stroke:#ffc861;stroke-width:2.4;stroke-linecap:round;opacity:0}.ring .waves path{animation:wv .45s ease-out 3}.ring .waves path+path{animation-delay:.08s}
+@keyframes wv{0%{opacity:1;transform:translateX(-4px)}100%{opacity:0;transform:translateX(7px)}}
+.pad{cursor:pointer}.glow{fill:none;stroke:#ffd27a;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}.tapfx .glow{animation:gl .6s ease-out}
+@keyframes gl{0%{opacity:.95;transform:scale(.9)}100%{opacity:0;transform:scale(1.5)}}
+.tip{position:absolute;left:18px;bottom:12px;color:#7d8b97;font-size:12.5px;pointer-events:none}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.pill{font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid;background:var(--panel)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 24px;margin:14px 0 4px;align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:22px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{color:var(--mut);font-weight:500;text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
+td{padding:6px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr.r:hover,tr.r.on{background:var(--panel2)}
+.sw{display:inline-block;width:16px;height:6px;border-radius:3px;vertical-align:middle}
+pre{background:var(--panel2);padding:12px;border-radius:10px;overflow-x:auto;font:500 12.5px/1.6 var(--mono);margin:8px 0}
+ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-family:var(--mono);font-size:.92em}
+@media (prefers-reduced-motion:reduce){.pulse,.ring .waves path,.tapfx .glow{animation:none}.wg,button{transition:none}}
+</style></head><body><main>
+<h1>DeskBuddy v3</h1>
+<p class="lede">The wiring bench for your ESP desk robot. Pick your board, trace every jumper wire, and tap the touch pad to make Buddy beep and smile.</p>
+
+<div class="bar">
+ <div class="grp" id="boards"><span>Board</span></div>
+ <div class="grp"><span>Display</span><select id="disp" aria-label="Display type"><option value="0">None (browser only)</option><option value="1">SSD1306 OLED</option><option value="2">SH1106 OLED</option><option value="3">ST7735 TFT</option><option value="4" selected>ST7789 TFT 240×240</option><option value="5">I²C LCD 16×2</option></select></div>
+ <div class="grp" id="parts"><span>Parts</span></div>
+</div>
+<div class="status" id="warns" aria-live="polite"></div>
+
+<div class="stage"><div class="scroll"><svg id="svg" viewBox="0 0 920 520" role="img" aria-label="ESP board wired to display, touch sensor and buzzer"></svg></div>
+<div class="tip">Hover or tap a wire to trace it. Tap the gold pad on the touch module.</div></div>
+
+<div class="ctl">
+ <div class="grp" id="moods"><span>Mood</span></div>
+ <div class="grp" id="pages"><span>Screen</span></div>
+ <div class="grp"><button id="tstart">Start timer</button><button id="treset">Reset</button><button id="play">Play</button><button id="care">Care</button></div>
+</div>
+
+<div class="two">
+ <div class="card"><h2>Pin-by-pin</h2><table><thead><tr><th></th><th>ESP pin</th><th>Signal</th><th>Goes to</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <div class="card"><h2>Sketch settings</h2><pre id="snip"></pre><button id="copy">Copy settings</button>
+  <ul><li>Wi‑Fi: <b>DeskBuddy-Robot</b>, password <b>buddy1234</b>. Open the address Serial prints.</li><li>Keep all three <code>.h</code> files beside <code>DeskBuddyV3.ino</code>.</li><li>Use an <b>active</b> 3.3 V buzzer, or drive it through a transistor.</li></ul></div>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const cfg={board:'esp32',disp:4,touch:1,buz:1,servo:0};
+const D8={4:'D2',5:'D1',15:'D8',2:'D4',16:'D0',14:'D5',13:'D7',12:'D6'};
+const BD={esp32:{n:'ESP32 DevKit',chip:'ESP32-WROOM-32',p:{sda:21,scl:22,cs:5,dc:2,rst:4,sck:18,mosi:23,servo:25,touch:19,buz:26}},
+c3:{n:'ESP32‑C3',chip:'ESP32-C3-MINI-1',p:{sda:8,scl:9,cs:7,dc:6,rst:5,sck:4,mosi:6,servo:3,touch:4,buz:5}},
+s3:{n:'ESP32‑S3',chip:'ESP32-S3-WROOM-1',p:{sda:8,scl:9,cs:10,dc:11,rst:12,sck:12,mosi:11,servo:4,touch:5,buz:6}},
+e8266:{n:'ESP8266 NodeMCU',chip:'ESP-12E',p:{sda:4,scl:5,cs:15,dc:2,rst:16,sck:14,mosi:13,servo:14,touch:12,buz:13}}};
+const SN={sck:'SCK',mosi:'MOSI',cs:'CS',dc:'DC',rst:'RST',sda:'SDA',scl:'SCL',touch:'TOUCH',buz:'BUZZ',servo:'SERVO'};
+const COL={'3V3':'#ff5a52','5V':'#ff9a3c',GND:'#9aa7b3',sck:'#ffd83d',mosi:'#3ddc84',cs:'#b57cff',dc:'#4aa3ff',rst:'#ff6fb5',sda:'#3ddc84',scl:'#ffd83d',touch:'#2fe0e8',buz:'#ff9a3c',servo:'#f08cff'};
+const I2C=[['GND','GND'],['VCC','3V3'],['SCL','scl'],['SDA','sda']];
+const DS={0:{n:'No display',pins:[]},1:{n:'SSD1306 OLED 128×64',pins:I2C,lib:'Adafruit_SSD1306 + Adafruit_GFX',sz:[176,88],pcb:'#12263f'},2:{n:'SH1106 OLED 128×64',pins:I2C,lib:'Adafruit_SH110X + Adafruit_GFX',sz:[176,88],pcb:'#12263f'},
+3:{n:'ST7735 TFT 128×160',pins:[['VCC','3V3'],['GND','GND'],['SCK','sck'],['SDA','mosi'],['CS','cs'],['A0/DC','dc'],['RST','rst'],['LED','3V3']],lib:'Adafruit_ST7735 + Adafruit_GFX',sz:[120,150],pcb:'#7a1620'},
+4:{n:'ST7789 TFT 240×240',pins:[['GND','GND'],['VCC','3V3'],['SCL','sck'],['SDA','mosi'],['RES','rst'],['DC','dc'],['CS','cs'],['BLK','3V3']],lib:'Adafruit_ST7789 + Adafruit_GFX',sz:[156,156],pcb:'#0d2f5a'},
+5:{n:'I²C LCD 16×2',pins:[['GND','GND'],['VCC','5V'],['SDA','sda'],['SCL','scl']],lib:'LiquidCrystal_I2C',sz:[200,46],pcb:'#0b5f3c'}};
+const CV={4:[240,240],3:[256,320],1:[256,128],2:[256,128],5:[320,64]};
+let W=[],g=null;
+const pw=s=>s==='3V3'||s==='5V'||s==='GND';
+const gp=(s,P)=>{const n=P[s];return (cfg.board==='e8266'&&D8[n]?D8[n]+' · ':'')+'GPIO'+n};
+const lab=(s,P)=>pw(s)?s:SN[s]+' '+gp(s,P);
+
+/* controls */
+Object.entries(BD).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v.n;b.dataset.k=k;b.setAttribute('aria-pressed',k===cfg.board);b.onclick=()=>{cfg.board=k;[...$('#boards').querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));build()};$('#boards').append(b)});
+[['touch','Touch'],['buz','Buzzer'],['servo','Servo']].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',!!cfg[k]);b.onclick=()=>{cfg[k]^=1;b.setAttribute('aria-pressed',!!cfg[k]);build()};$('#parts').append(b)});
+$('#disp').onchange=e=>{cfg.disp=+e.target.value;build()};
+
+function frame(m,fill,pins=true){
+ let s=`<rect x="588" y="${m.y}" width="320" height="${m.h}" rx="12" fill="${fill}" stroke="#ffffff" stroke-opacity=".14"/><rect x="598" y="${m.y+3}" width="300" height="2" rx="1" fill="#fff" opacity=".08"/><text x="614" y="${m.y+27}" class="mt">${m.t}</text>`;
+ s+=`<rect x="589" y="${m.y+43}" width="19" height="${m.pins.length*24}" rx="3" fill="#07090b"/>`;
+ m.pins.forEach((p,i)=>{const py=m.y+52+i*24;s+=`<rect x="595" y="${py-4.5}" width="9" height="9" fill="url(#gold)"/><text x="614" y="${py+4}" class="pl">${p[0]}</text>`});
+ return s}
+function art(m){
+ const mid=m.y+m.h/2;
+ if(m.id==='d'){const d=DS[cfg.disp],[w,h]=d.sz,sx=892-w-6,sy=m.y+(m.h-h)/2+10,[cw,ch]=CV[cfg.disp];
+  let s=frame(m,d.pcb);
+  s+=`<circle cx="${sx-14}" cy="${m.y+m.h-16}" r="4" fill="#000" opacity=".5"/><rect x="${sx-6}" y="${sy-6}" width="${w+12}" height="${h+12}" rx="7" fill="#040506" stroke="#2a323a"/><foreignObject x="${sx}" y="${sy}" width="${w}" height="${h}"><canvas xmlns="http://www.w3.org/1999/xhtml" id="tft" width="${cw}" height="${ch}" style="width:100%;height:100%;display:block;border-radius:3px"></canvas></foreignObject>`;
+  return s}
+ if(m.id==='touch'){let s=frame(m,'#2b1d55');
+  s+=`<text x="614" y="${m.y+m.h-16}" class="pl" style="fill:#b9a8f0">TTP223</text><g class="pad" id="pad" role="button" tabindex="0" aria-label="Touch pad: tap to trigger"><circle cx="830" cy="${mid}" r="46" fill="#1b1238"/><circle cx="830" cy="${mid}" r="38" fill="url(#gold)" stroke="#6b4a00" stroke-width="2"/><circle cx="830" cy="${mid}" r="26" fill="none" stroke="#7a5500" stroke-width="1.5" opacity=".6"/><text x="830" y="${mid+4}" text-anchor="middle" style="fill:#4a3200;font:600 12px var(--body)">TAP</text><circle class="glow" cx="830" cy="${mid}" r="42"/></g>`;return s}
+ if(m.id==='buz'){let s=frame(m,'#1b2127');
+  s+=`<g id="bzg"><circle cx="800" cy="${mid}" r="42" fill="#0e1114" stroke="#2c343c" stroke-width="2"/><circle cx="800" cy="${mid}" r="33" fill="none" stroke="#1d2328" stroke-width="3"/><circle cx="800" cy="${mid}" r="6" fill="#000"/><text x="778" y="${mid-24}" style="fill:#d8dee4;font:700 15px var(--body)">+</text><g class="waves"><path d="M852 ${mid-14}q11 14 0 28"/><path d="M866 ${mid-24}q17 24 0 48"/></g></g>`;return s}
+ let s=frame(m,'#1b2127');
+ s+=`<rect x="750" y="${mid-24}" width="104" height="48" rx="4" fill="#2273bd"/><rect x="740" y="${mid-8}" width="14" height="16" rx="2" fill="#1a5c99"/><rect x="852" y="${mid-8}" width="14" height="16" rx="2" fill="#1a5c99"/><circle cx="878" cy="${mid}" r="14" fill="#f2f2f0"/><circle cx="878" cy="${mid}" r="4" fill="#8a8a85"/><rect x="866" y="${mid-3}" width="40" height="6" rx="3" fill="#f2f2f0"/>`;return s}
+
+function board(Hb,slots,P,b){
+ let s=`<rect x="14" y="8" width="214" height="${Hb}" rx="14" fill="url(#pcb)" stroke="#2c3944" stroke-width="1.5"/>`;
+ s+=`<path d="M40 40 h14 v-16 h14 v16 h14 v-16 h14 v16 h14 v-16 h14 v16 h14 v-16" fill="none" stroke="url(#gold)" stroke-width="3" stroke-linejoin="round"/>`;
+ s+=`<rect x="36" y="58" width="${cfgW(b)}" height="128" rx="5" fill="url(#metal)" stroke="#6b7580"/><text x="${36+cfgW(b)/2}" y="116" text-anchor="middle" style="fill:#3a4249;font:600 11px var(--body)">${b.chip}</text><text x="${36+cfgW(b)/2}" y="132" text-anchor="middle" style="fill:#59636c;font:500 9px var(--mono)">Espressif · FCC</text>`;
+ s+=`<rect x="64" y="${Hb-30}" width="64" height="30" rx="3" fill="url(#metal)" stroke="#6b7580"/><rect x="74" y="${Hb-22}" width="44" height="12" rx="2" fill="#10151a"/>`;
+ s+=`<rect x="30" y="${Hb-34}" width="18" height="18" rx="3" fill="#d6d9dc"/><rect x="146" y="${Hb-34}" width="18" height="18" rx="3" fill="#d6d9dc"/><text x="39" y="${Hb-38}" text-anchor="middle" class="pl" style="font-size:9px">EN</text><text x="155" y="${Hb-38}" text-anchor="middle" class="pl" style="font-size:9px">BOOT</text><circle cx="140" cy="${Hb-90}" r="3.5" fill="#ff3b30"/><circle cx="152" cy="${Hb-90}" r="3.5" fill="#2f7cff" opacity=".85"/>`;
+ s+=`<text x="40" y="${Hb-62}" style="fill:#e8edf2;font:700 13px var(--disp)">${b.n}</text>`;
+ s+=`<rect x="206" y="52" width="20" height="${slots.n*26-4}" rx="3" fill="#07090b"/>`;
+ for(let i=0;i<slots.n;i++){const y=64+i*26;s+=`<rect x="211" y="${y-4.5}" width="9" height="9" fill="url(#gold)" opacity="${slots.used[i]?1:.45}"/>`;if(slots.used[i])s+=`<text x="200" y="${y+4}" text-anchor="end" class="bl">${lab(slots.used[i],P)}</text>`}
+ s+=`<rect x="22" y="52" width="14" height="${slots.n*26-4}" rx="3" fill="#07090b"/>`;for(let i=0;i<slots.n;i++)s+=`<rect x="25" y="${60+i*26-.5}" width="8" height="8" fill="url(#gold)" opacity=".4"/>`;
+ return s}
+const cfgW=b=>b.chip.length>13?150:130;
+
+function build(){
+ const b=BD[cfg.board],P=b.p,mods=[];
+ if(cfg.disp>0)mods.push({id:'d',t:DS[cfg.disp].n,pins:DS[cfg.disp].pins});
+ if(cfg.touch)mods.push({id:'touch',t:'TTP223 touch',pins:[['VCC','3V3'],['GND','GND'],['I/O','touch']]});
+ if(cfg.buz)mods.push({id:'buz',t:'Active buzzer',pins:[['+','buz'],['−','GND']]});
+ if(cfg.servo)mods.push({id:'sv',t:'Servo (optional)',pins:[['SIG','servo'],['V+','5V'],['GND','GND']]});
+ let y=0;W=[];const ts={};
+ mods.forEach(m=>{m.y=y;m.h=Math.max(m.pins.length*24+64,m.id==='d'?DS[cfg.disp].sz[1]+78:124);m.pins.forEach((p,i)=>{const py=y+52+i*24;W.push({sig:p[1],mod:m,pin:p[0],py});(ts[p[1]]=ts[p[1]]||[]).push(py)});y+=m.h+16});
+ const mh=Math.max(0,y-16),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+ const keys=Object.keys(ts).sort((a,c)=>avg(ts[a])-avg(ts[c])),N=Math.max(16,keys.length+3);
+ const Hb=N*26+176,H=Math.max(Hb+16,mh+20),off=(H-mh)/2;
+ mods.forEach(m=>m.y+=off);W.forEach(w=>w.py+=off);
+ const used=Array(N).fill(null),slot={};
+ keys.forEach((k,i)=>{const sl=keys.length>1?Math.round(i*(N-1)/(keys.length-1)):0;used[sl]=k;slot[k]=64+sl*26});
+ let s=`<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#b8841c"/></linearGradient><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6e9ec"/><stop offset=".5" stop-color="#b9bfc5"/><stop offset="1" stop-color="#d9dde1"/></linearGradient><linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b242c"/><stop offset="1" stop-color="#10161b"/></linearGradient></defs>`;
+ s+=`<g transform="translate(0,${(H-Hb-8)/2})">`+board(Hb,{n:N,used},P,b)+`</g>`;
+ const by=(H-Hb-8)/2;
+ mods.forEach(m=>s+=`<g id="m-${m.id}">${art(m)}</g>`);
+ let wires='',hits='',rows='';
+ W.forEach((w,i)=>{const a=slot[w.sig]+by,x1=230,x2=598,dx=110+(i%6)*16,d=`M${x1} ${a} C${x1+dx} ${a},${x2-dx} ${w.py},${x2} ${w.py}`,c=COL[w.sig];
+  wires+=`<g class="wg" data-i="${i}" style="color:${c}"><path class="wo" d="${d}"/><path class="wc s-${w.sig}" d="${d}" stroke="${c}"/><circle cx="${x1}" cy="${a}" r="5.5" fill="${c}" stroke="#000" stroke-opacity=".5"/><circle cx="${x2}" cy="${w.py}" r="5.5" fill="${c}" stroke="#000" stroke-opacity=".5"/></g>`;
+  hits+=`<path class="hit" data-i="${i}" d="${d}"/>`;
+  rows+=`<tr class="r" data-i="${i}"><td><span class="sw" style="background:${c}"></span></td><td>${lab(w.sig,P)}</td><td>${pw(w.sig)?'Power':SN[w.sig]}</td><td>${w.mod.t} · ${w.pin}</td></tr>`});
+ const sv=$('#svg');sv.setAttribute('viewBox',`0 0 920 ${H}`);sv.innerHTML=s+wires+hits;sv.classList.remove('dim');$('#tb').innerHTML=rows;
+ const pad=$('#pad');if(pad){pad.onclick=tap;pad.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}}}
+ const cv=$('#tft');g=cv?cv.getContext('2d'):null;
+ warn(P);snip();
+}
+function warn(P){
+ const u={};W.forEach(w=>{if(!pw(w.sig))(u[P[w.sig]]=u[P[w.sig]]||new Set()).add(w.sig)});let h='',bad=0;
+ if(cfg.board==='e8266'&&(cfg.disp==3||cfg.disp==4)&&(cfg.buz||cfg.servo)){bad=1;h+=`<span class="pill bad">Won’t compile: ESP8266 SPI TFT pins clash with buzzer/servo (#error in HardwareExtras.h)</span>`}
+ Object.entries(u).forEach(([n,s])=>{if(s.size>1){bad=1;h+=`<span class="pill warn">GPIO${n} is shared by ${[...s].map(x=>SN[x]).join(' + ')}: reassign one pin</span>`}});
+ if(!bad)h=`<span class="pill ok">No pin conflicts</span>`;
+ if(cfg.disp==5)h+=`<span class="pill warn">LCD is 5 V: level-shift SDA/SCL</span>`;
+ if(cfg.disp==4)h+=`<span class="pill ok">No CS pad on your module? Leave CS unwired</span>`;
+ $('#warns').innerHTML=h}
+function snip(){$('#snip').textContent=`#define ENABLE_HARDWARE_EXTRAS 1\n#define ENABLE_TOUCH ${cfg.touch}\n#define ENABLE_BUZZER ${cfg.buz}\n#define ENABLE_SERVO ${cfg.servo}\n#define DISPLAY_TYPE ${cfg.disp}\n\n// Libraries: ${DS[cfg.disp].lib||'none needed'}${cfg.servo?(cfg.board==='e8266'?' + Servo':' + ESP32Servo'):''}`}
+function hl(i){const sv=$('#svg');sv.classList.toggle('dim',i!=null);sv.querySelectorAll('.wg').forEach(p=>p.classList.toggle('on',+p.dataset.i===i));document.querySelectorAll('tr.r').forEach(r=>r.classList.toggle('on',+r.dataset.i===i))}
+function ev(e){const t=e.target.closest('[data-i]');hl(t?+t.dataset.i:null)}
+['#svg','#tb'].forEach(q=>{const el=$(q);el.addEventListener('mouseover',ev);el.addEventListener('mouseleave',()=>hl(null));el.addEventListener('click',ev)});
+$('#copy').onclick=()=>{const b=$('#copy');try{navigator.clipboard.writeText($('#snip').textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy settings',1500)};
+
+/* simulator */
+const S={mood:'happy',page:-1,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999};
+let ac=null,C='#00ffff',SOFT='#6fffff',DIM='#0058b8';
+['happy','normal','angry','surprised','sleepy','love'].forEach(m=>{const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;mb()};$('#moods').append(b)});
+[['Auto',-1],['Face',0],['Clock',1],['Timer',2],['Pet',3]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;b.onclick=()=>{S.page=v;pb()};$('#pages').append(b)});
+const mb=()=>$('#moods').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mood));
+const pb=()=>$('#pages').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.page));mb();pb();
+$('#tstart').onclick=()=>{const n=performance.now();if(S.run){S.left=Math.max(0,S.left-(n-S.t0));S.run=false;$('#tstart').textContent='Start timer'}else{S.t0=n;S.run=true;$('#tstart').textContent='Pause timer'}};
+$('#treset').onclick=()=>{S.run=false;S.left=1500000;$('#tstart').textContent='Start timer'};
+$('#play').onclick=()=>{S.hap=Math.min(100,S.hap+10);S.en=Math.max(0,S.en-5);S.mood='happy';mb()};
+$('#care').onclick=()=>{S.hap=Math.min(100,S.hap+5);S.en=Math.min(100,S.en+5)};
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=2700;v.gain.value=.04;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.11)}catch(e){}}
+function tap(){const n=performance.now();if(!cfg.touch||n-S.lastP<250)return;S.lastP=n;S.mood='happy';S.hap=Math.min(100,S.hap+5);mb();
+ const pad=$('#pad'),bz=$('#bzg');if(pad){pad.classList.remove('tapfx');void pad.getBoundingClientRect();pad.classList.add('tapfx')}
+ if(cfg.buz){beep();if(bz){bz.classList.remove('ring');void bz.getBoundingClientRect();bz.classList.add('ring')}}
+ const ws=document.querySelectorAll('.s-touch,.s-buz');ws.forEach(w=>w.classList.add('pulse'));setTimeout(()=>ws.forEach(w=>w.classList.remove('pulse')),1700)}
+function rr(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));g.fill()}
+function ci(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function tr(a,b,c,d,e,f,col){g.fillStyle=col;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineTo(e,f);g.fill()}
+function ln(a,b,c,d,col){g.strokeStyle=col;g.lineWidth=2.4;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
+function tx(x,y,t,sz){g.fillStyle=C;g.font=`${10*sz}px "IBM Plex Mono",monospace`;g.textBaseline='top';g.fillText(t,x,y)}
+function face(now){
+ const gx=Math.trunc(5*Math.sin(now/1550)+3*Math.sin(now/3900)),gy=Math.trunc(3*Math.sin(now/2100)),m=S.mood;
+ for(let i=0;i<2;i++){const cx=(i?162:78)+gx,cy=110+gy,cl=m==='sleepy'||S.eye===1||(S.eye===2&&i===0)||(S.eye===3&&i===1);
+  if(cl)rr(cx-25,cy,50,5,2,C);
+  else if(m==='love'){ci(cx-11,cy-8,13,C);ci(cx+11,cy-8,13,C);tr(cx-24,cy-2,cx+24,cy-2,cx,cy+26,C)}
+  else if(m==='angry'){rr(cx-25,cy-29,50,62,17,C);tr(cx-26,cy-29,cx+26,cy-29,cx+(i?-26:26),cy-10,'#000')}
+  else{const h=m==='happy'?49:m==='surprised'?75:65,w=m==='surprised'?37:50;rr(cx-w/2,cy-h/2,w,h,w/3,C);g.fillStyle=SOFT;g.fillRect(cx-w/2+4,cy-h/2+12,1.5,Math.max(2,h-24))}}
+ const mx=120,my=178;
+ if(m==='happy'||m==='love'){for(let dx=-18;dx<=18;dx+=2)ci(mx+dx,my+7-dx*dx/50,2,C)}
+ else if(m==='surprised'){g.strokeStyle=C;g.lineWidth=2.4;g.beginPath();g.arc(mx,my,9,0,7);g.stroke()}
+ else if(m==='angry'){ln(mx-16,my+6,mx,my-2,C);ln(mx,my-2,mx+16,my+6,C)}
+ else if(m==='sleepy')ln(mx-14,my,mx+14,my,DIM);else{ln(mx-13,my,mx,my+3,C);ln(mx,my+3,mx+13,my,C)}}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function render(now){
+ if(!g)return;const cv=g.canvas,w=cv.width,h=cv.height,d=cfg.disp,left=S.run?Math.max(0,S.left-(now-S.t0)):S.left;
+ const page=S.page<0?Math.floor(now/4000)%4:S.page,t=new Date().toTimeString().slice(0,8);
+ g.setTransform(1,0,0,1,0,0);
+ if(d===5){g.fillStyle='#1c63d6';g.fillRect(0,0,w,h);
+  const eye=S.mood==='sleepy'||S.eye===1?'Eyes: blink':S.eye===2?'Eyes: left wink':S.eye===3?'Eyes: right wink':'Eyes: open';
+  const L=[['Buddy: '+S.mood,eye],['Clock',t],['Focus',fmt(Math.ceil(left/1000))],['Pet H:'+S.hap,'Energy:'+S.en]][page];
+  g.fillStyle='#e6f4ff';g.font='600 25px "IBM Plex Mono",monospace';g.textBaseline='middle';g.fillText(L[0],8,h*.27);g.fillText(L[1],8,h*.74);return}
+ g.fillStyle='#000';g.fillRect(0,0,w,h);const s=Math.min(w,h)/240;g.setTransform(s,0,0,s,(w-240*s)/2,(h-240*s)/2);
+ C=d>=3?'#00ffff':'#ffffff';SOFT=d>=3?'#6fffff':'#cfcfcf';DIM=d>=3?'#0058b8':'#8a8a8a';
+ if(page===0)face(now);
+ else if(page===1){tx(8,10,'CLOCK',1.4);tx(8,106,t,d===4?2.3:2.3)}
+ else if(page===2){tx(8,10,'FOCUS',1.4);tx(8,100,fmt(Math.ceil(left/1000)),3.6)}
+ else{tx(8,10,'VIRTUAL PET',1.4);tx(8,96,'Happy '+S.hap,1.8);tx(8,128,'Energy '+S.en,1.8)}}
+function loop(){const now=performance.now();
+ if(now>=S.next){const r=Math.random()*100;S.eye=r<65?1:r<83?2:3;S.until=now+(S.eye===1?140:260);S.next=now+2800+Math.random()*2600}
+ if(now>=S.until)S.eye=0;render(now);requestAnimationFrame(loop)}
+build();loop();
+</script></body></html>
