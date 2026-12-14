@@ -48,7 +48,7 @@ ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-f
 @media (prefers-reduced-motion:reduce){.pulse,.ring .waves path,.tapfx .glow{animation:none}.wg,button{transition:none}}
 </style></head><body><main>
 <h1>DeskBuddy v3</h1>
-<p class="lede">The wiring bench for your ESP desk robot. Pick your board, trace every jumper wire, and tap the touch pad to make Buddy beep and smile.</p>
+<p class="lede">The wiring bench for your ESP desk robot. Pick your board, trace every jumper wire, and tap once for a happy face and beep, or twice for a love face and two beeps.</p>
 
 <div class="bar">
  <div class="grp" id="boards"><span>Board</span></div>
@@ -172,7 +172,7 @@ function ev(e){const t=e.target.closest('[data-i]');hl(t?+t.dataset.i:null)}
 $('#copy').onclick=()=>{const b=$('#copy');try{navigator.clipboard.writeText($('#snip').textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy settings',1500)};
 
 /* simulator */
-const S={mood:'happy',page:-1,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999};
+const S={mood:'happy',page:-1,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999,touchUntil:0,touchPrev:'happy',tapCount:0};
 let ac=null,C='#00ffff',SOFT='#6fffff',DIM='#0058b8';
 ['happy','normal','angry','surprised','sleepy','love'].forEach(m=>{const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;mb()};$('#moods').append(b)});
 [['Auto',-1],['Face',0],['Clock',1],['Timer',2],['Pet',3]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;b.onclick=()=>{S.page=v;pb()};$('#pages').append(b)});
@@ -183,9 +183,13 @@ $('#treset').onclick=()=>{S.run=false;S.left=1500000;$('#tstart').textContent='S
 $('#play').onclick=()=>{S.hap=Math.min(100,S.hap+10);S.en=Math.max(0,S.en-5);S.mood='happy';mb()};
 $('#care').onclick=()=>{S.hap=Math.min(100,S.hap+5);S.en=Math.min(100,S.en+5)};
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=2700;v.gain.value=.04;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.11)}catch(e){}}
-function tap(){const n=performance.now();if(!cfg.touch||n-S.lastP<250)return;S.lastP=n;S.mood='happy';S.hap=Math.min(100,S.hap+5);mb();
+function tap(){const n=performance.now();if(!cfg.touch||n-S.lastP<250)return;
+ const doubleTap=S.tapCount===1&&n-S.lastP<=450;
+ if(!S.touchUntil||n>=S.touchUntil){S.touchPrev=S.mood;S.tapCount=0}
+ S.lastP=n;S.tapCount=doubleTap?2:1;S.mood=doubleTap?'love':'happy';
+ S.touchUntil=n+2000;S.hap=Math.min(100,S.hap+5);mb();
  const pad=$('#pad'),bz=$('#bzg');if(pad){pad.classList.remove('tapfx');void pad.getBoundingClientRect();pad.classList.add('tapfx')}
- if(cfg.buz){beep();if(bz){bz.classList.remove('ring');void bz.getBoundingClientRect();bz.classList.add('ring')}}
+ if(cfg.buz){beep();if(doubleTap)setTimeout(()=>{if(cfg.buz)beep()},180);if(bz){bz.classList.remove('ring');void bz.getBoundingClientRect();bz.classList.add('ring')}}
  const ws=document.querySelectorAll('.s-touch,.s-buz');ws.forEach(w=>w.classList.add('pulse'));setTimeout(()=>ws.forEach(w=>w.classList.remove('pulse')),1700)}
 function rr(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));g.fill()}
 function ci(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
@@ -220,6 +224,7 @@ function render(now){
  else if(page===2){tx(8,10,'FOCUS',1.4);tx(8,100,fmt(Math.ceil(left/1000)),3.6)}
  else{tx(8,10,'VIRTUAL PET',1.4);tx(8,96,'Happy '+S.hap,1.8);tx(8,128,'Energy '+S.en,1.8)}}
 function loop(){const now=performance.now();
+ if(S.touchUntil&&now>=S.touchUntil){S.mood=S.touchPrev;S.touchUntil=0;S.tapCount=0;mb()}
  if(now>=S.next){const r=Math.random()*100;S.eye=r<65?1:r<83?2:3;S.until=now+(S.eye===1?140:260);S.next=now+2800+Math.random()*2600}
  if(now>=S.until)S.eye=0;render(now);requestAnimationFrame(loop)}
 build();loop();
