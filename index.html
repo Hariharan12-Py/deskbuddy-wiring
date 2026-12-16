@@ -48,6 +48,12 @@ td{padding:6px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr.r:hove
 pre{background:var(--panel2);padding:12px;border-radius:10px;overflow-x:auto;font:500 12.5px/1.6 var(--mono);margin:8px 0}
 ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-family:var(--mono);font-size:.92em}
 @media (prefers-reduced-motion:reduce){.pulse,.ring .waves path,.tapfx .glow{animation:none}.wg,button{transition:none}}
+.pet-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 24px;padding:14px 18px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.pet-stat{display:grid;grid-template-columns:1fr auto;gap:5px;font-weight:600}
+.pet-stat output{font:small var(--mono);color:var(--mut)}
+.pet-stat meter{grid-column:1/-1;width:100%;height:16px}
+.pet-stat meter::-webkit-meter-optimum-value{background:var(--fill)}
+.pet-stat meter::-moz-meter-bar{background:var(--fill)}
 </style></head><body><aside style="max-width:1040px;margin:12px auto;padding:12px 16px;border:1px solid #8b9298;border-radius:10px;font:14px system-ui">
 <strong>DeskBuddy V4 development sync</strong> · Firmware branch:
 <a href="https://github.com/Hariharan12-Py/Desk-Buddy/tree/feature/deskbuddy-v4-reboot">feature/deskbuddy-v4-reboot</a>
@@ -67,6 +73,10 @@ V4 idle scenes ACTIVE: one of 10 mini-actions every 30 seconds when awake and id
 <div class="stage"><div class="scroll"><svg id="svg" viewBox="0 0 920 520" role="img" aria-label="ESP board wired to display, touch sensor and buzzer"></svg></div>
 <div class="tip">Hover or tap a wire to trace it. Tap the gold pad on the touch module.</div></div>
 
+<section class="pet-stats" aria-label="Buddy’s pet meters">
+ <div class="pet-stat" style="--fill:#a383d3"><label for="pet-Happiness">Happiness</label><output id="value-Happiness" for="pet-Happiness"></output><meter id="pet-Happiness" min="0" max="100"></meter></div>
+ <div class="pet-stat" style="--fill:#45a78b"><label for="pet-Energy">Energy</label><output id="value-Energy" for="pet-Energy"></output><meter id="pet-Energy" min="0" max="100"></meter></div>
+</section>
 <div class="ctl">
  <div class="grp" id="moods"><span>V4 OLED expressions 👀 · Tap 3× Confused, 4× Angry (up to 1s apart)</span></div>
  <div class="grp" id="pages"><span>Screen (Face selected by default)</span></div>
@@ -189,8 +199,15 @@ const mb=()=>$('#moods').querySelectorAll('button').forEach(b=>b.setAttribute('a
 const pb=()=>$('#pages').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.page));mb();pb();
 $('#tstart').onclick=()=>{const n=performance.now();if(S.run){S.left=Math.max(0,S.left-(n-S.t0));S.run=false;$('#tstart').textContent='Start timer'}else{S.t0=n;S.run=true;$('#tstart').textContent='Pause timer'}};
 $('#treset').onclick=()=>{S.run=false;S.left=1500000;$('#tstart').textContent='Start timer'};
-$('#play').onclick=()=>{reactPet('Excited');S.hap=Math.min(100,S.hap+10);S.en=Math.max(0,S.en-5);S.mood='happy';mb()};
-$('#care').onclick=()=>{reactPet('Love');S.hap=Math.min(100,S.hap+5);S.en=Math.min(100,S.en+5)};
+function updatePetMeters(){
+ for(const [name,value] of [['Happiness',S.hap],['Energy',S.en]]){
+  $('#pet-'+name).value=value;
+  $('#value-'+name).textContent=value+' / 100';
+ }
+}
+updatePetMeters();
+$('#play').onclick=()=>{reactPet('Excited');S.hap=Math.min(100,S.hap+10);S.en=Math.max(0,S.en-5);updatePetMeters();S.mood='happy';mb()};
+$('#care').onclick=()=>{reactPet('Love');S.hap=Math.min(100,S.hap+5);S.en=Math.min(100,S.en+5);updatePetMeters()};
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=2700;v.gain.value=.04;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.11)}catch(e){}}
 // Match V4 firmware: single=happy, double=love, triple=confused, 4+=angry.
 let v4TapTimer=null;
@@ -201,7 +218,7 @@ function v4React(count){
  S.touchUntil=performance.now()+2100;
  if(count===1)S.hap=Math.min(100,S.hap+3);
  if(count===2)S.hap=Math.min(100,S.hap+8);
- mb();if(cfg.buz)beep();
+ updatePetMeters();mb();if(cfg.buz)beep();
 }
 function tap(){
  const n=performance.now();
