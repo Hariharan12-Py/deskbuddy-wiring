@@ -70,6 +70,7 @@ V4 idle scenes ACTIVE: one of 10 mini-actions every 15 seconds when awake and id
 <div class="ctl">
  <div class="grp" id="moods"><span>V4 OLED expressions 👀 · Tap 3× Confused, 4× Angry (up to 1s apart)</span></div>
  <div class="grp" id="pages"><span>Screen (Face selected by default)</span></div>
+ <div class="grp" id="bunnyfaces"><span>🐰 Bunny expressions (Pet mode)</span></div>
  <div class="grp" id="v4tests"><span>🧪 V4 animation debug (temporary) · Click any action</span></div>
  <div class="grp"><button id="tstart">Start timer</button><button id="treset">Reset</button><button id="play">Play</button><button id="care">Care</button></div>
 </div>
@@ -390,6 +391,50 @@ function v4DrawScene(now){
  }
  g.restore();
 }
+// Phase 2 rabbit concept preview. Dedicated Pet renderer; Face mode remains untouched.
+const bunnyMoods=['Happy','Blink','Wink','Excited','Sleepy','Curious','Surprised','Focused'];
+let bunnyMood='Happy';
+bunnyMoods.forEach(name=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{bunnyMood=name;S.page=3;pb()};document.querySelector('#bunnyfaces').append(b)});
+function bunnyFace(now){
+ const blink=bunnyMood==='Blink'||(bunnyMood==='Happy'&&Math.sin(now/650)>0.985);
+ const sleepy=bunnyMood==='Sleepy',excited=bunnyMood==='Excited';
+ const wiggle=Math.sin(now/250)*2,hop=excited?Math.abs(Math.sin(now/230))*3:Math.sin(now/850)*.5;
+ g.save();g.translate(0,-hop);
+ g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=2;g.lineJoin='round';
+ // Floppy ears with dark interiors: legible at actual OLED resolution.
+ g.save();g.translate(35,22);g.rotate((-10+wiggle)/180*Math.PI);
+ g.beginPath();g.ellipse(-13,3,12,22,-.65,0,Math.PI*2);g.fill();
+ g.fillStyle='#000';g.beginPath();g.ellipse(-13,4,7,16,-.65,0,Math.PI*2);g.fill();g.restore();
+ g.save();g.translate(93,22);g.rotate((10-wiggle)/180*Math.PI);
+ g.beginPath();g.ellipse(13,3,12,22,.65,0,Math.PI*2);g.fill();
+ g.fillStyle='#000';g.beginPath();g.ellipse(13,4,7,16,.65,0,Math.PI*2);g.fill();g.restore();
+ // Round fluffy face, tuft, cheeks.
+ g.fillStyle='#fff';g.beginPath();g.ellipse(64,35,35,27,0,0,Math.PI*2);g.fill();
+ g.beginPath();g.moveTo(58,12);g.lineTo(62,4);g.lineTo(66,12);g.lineTo(72,7);g.lineTo(71,17);g.fill();
+ g.fillStyle='#000';g.beginPath();g.ellipse(64,37,31,23,0,0,Math.PI*2);g.fill();
+ const eye=(x,closed,focus=false)=>{
+  if(closed){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,34,6,.1,Math.PI-.1);g.stroke();return}
+  g.fillStyle='#fff';g.beginPath();g.ellipse(x,32,focus?5:7,focus?6:9,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#000';g.beginPath();g.ellipse(x+(bunnyMood==='Curious'?2:0),33,3,5,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#fff';g.fillRect(x-1,29,2,2);
+ };
+ eye(51,blink||sleepy||excited||bunnyMood==='Wink',bunnyMood==='Focused');
+ eye(77,blink||sleepy||excited,bunnyMood==='Focused');
+ if(bunnyMood==='Focused'){g.strokeStyle='#fff';g.beginPath();g.moveTo(43,23);g.lineTo(57,27);g.moveTo(71,27);g.lineTo(85,23);g.stroke()}
+ g.fillStyle='#fff';g.fillRect(62,43,4,2);
+ g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();
+ if(bunnyMood==='Surprised'){g.arc(64,50,3,0,Math.PI*2)}
+ else{g.moveTo(64,45);g.lineTo(61,48);g.moveTo(64,45);g.lineTo(67,48)}g.stroke();
+ // Fluffy cheek marks and tiny paws on the lower edge.
+ g.fillStyle='#fff';g.fillRect(39,43,3,2);g.fillRect(86,43,3,2);
+ g.beginPath();g.ellipse(49,58,10,5,0,Math.PI,Math.PI*2);g.fill();
+ g.beginPath();g.ellipse(79,58,10,5,0,Math.PI,Math.PI*2);g.fill();
+ if(bunnyMood==='Curious'||bunnyMood==='Surprised'){
+  g.font='bold 10px monospace';g.fillText(bunnyMood==='Curious'?'?':'!',105,12);
+ }
+ if(sleepy){g.font='9px monospace';g.fillText('zZ',104,13)}
+ g.restore();
+}
 function render(now){
  if(!g)return;const cv=g.canvas,w=cv.width,h=cv.height,d=cfg.disp,left=S.run?Math.max(0,S.left-(now-S.t0)):S.left;
  v4IdleTick(now);
@@ -404,6 +449,7 @@ function render(now){
  if(page===0){if((d===1||d===2)&&v4Scene>=0){g.save();const os=Math.min(w/128,h/64);g.setTransform(os,0,0,os,(w-128*os)/2,(h-64*os)/2);v4DrawScene(now);g.restore()}else (d===1||d===2?faceV4(now):face(now));}
  else if(page===1){tx(8,10,'CLOCK',1.4);tx(8,106,t,d===4?2.3:2.3)}
  else if(page===2){tx(8,10,'FOCUS',1.4);tx(8,100,fmt(Math.ceil(left/1000)),3.6)}
+ else if(page===3&&(d===1||d===2)){g.save();const bs=Math.min(w/128,h/64);g.setTransform(bs,0,0,bs,(w-128*bs)/2,(h-64*bs)/2);bunnyFace(now);g.restore()}
  else{tx(8,10,'VIRTUAL PET',1.4);tx(8,96,'Happy '+S.hap,1.8);tx(8,128,'Energy '+S.en,1.8)}}
 function loop(){const now=performance.now();
  if(S.touchUntil&&now>=S.touchUntil){S.mood=S.touchPrev;S.touchUntil=0;mb()}
