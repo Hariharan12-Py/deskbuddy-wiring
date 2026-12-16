@@ -52,7 +52,7 @@ ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-f
 <strong>DeskBuddy V4 development sync</strong> · Firmware branch:
 <a href="https://github.com/Hariharan12-Py/Desk-Buddy/tree/feature/deskbuddy-v4-reboot">feature/deskbuddy-v4-reboot</a>
 · Phase 1 advanced OLED eyes committed (85ca691), <strong>not hardware tested</strong>.
-The SSD1306/SH1106 face preview now mirrors the V4 Phase 1 eye geometry and animations; hardware validation is still pending. V3 firmware remains on main.
+V4 Phase 1 preview ACTIVE: Face selected by default. Choose Confused, Surprised, Love or Angry below. Hardware validation is pending. V3 firmware remains on main.
 </aside><main>
 <h1>DeskBuddy v3</h1>
 <p class="lede">ESP32-S3 Super Mini + RGO 0.96-inch IIC OLED + HW-763 touch + active buzzer. Trace the proposed GPIO connections, then test the display controller before powering the full build.</p>
@@ -68,8 +68,8 @@ The SSD1306/SH1106 face preview now mirrors the V4 Phase 1 eye geometry and anim
 <div class="tip">Hover or tap a wire to trace it. Tap the gold pad on the touch module.</div></div>
 
 <div class="ctl">
- <div class="grp" id="moods"><span>Mood</span></div>
- <div class="grp" id="pages"><span>Screen</span></div>
+ <div class="grp" id="moods"><span>V4 OLED expressions 👀</span></div>
+ <div class="grp" id="pages"><span>Screen (Face selected by default)</span></div>
  <div class="grp"><button id="tstart">Start timer</button><button id="treset">Reset</button><button id="play">Play</button><button id="care">Care</button></div>
 </div>
 
@@ -140,7 +140,7 @@ function build(){
  const b=BD[cfg.board],P=b.p,mods=[];
  if(cfg.disp>0)mods.push({id:'d',t:DS[cfg.disp].n,pins:DS[cfg.disp].pins});
  if(cfg.touch)mods.push({id:'touch',t:'HW-763 touch (TTP223-style)',pins:[['VCC','3V3'],['GND','GND'],['I/O','touch']]});
- if(cfg.buz)mods.push({id:'buz',t:'Active buzzer',pins:[['+','buz'],['−','GND']]});
+ if(cfg.buz)mods.push({id:'buz',t:'Active buzzer',pins:[['VCC','3V3'],['I/O','buz'],['GND','GND']]});
  if(cfg.servo)mods.push({id:'sv',t:'Servo (optional)',pins:[['SIG','servo'],['V+','5V'],['GND','GND']]});
  let y=0;W=[];const ts={};
  mods.forEach(m=>{m.y=y;m.h=Math.max(m.pins.length*24+64,m.id==='d'?DS[cfg.disp].sz[1]+78:124);m.pins.forEach((p,i)=>{const py=y+52+i*24;W.push({sig:p[1],mod:m,pin:p[0],py});(ts[p[1]]=ts[p[1]]||[]).push(py)});y+=m.h+16});
@@ -179,7 +179,7 @@ function ev(e){const t=e.target.closest('[data-i]');hl(t?+t.dataset.i:null)}
 $('#copy').onclick=()=>{const b=$('#copy');try{navigator.clipboard.writeText($('#snip').textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy settings',1500)};
 
 /* simulator */
-const S={mood:'happy',page:-1,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999,touchUntil:0,touchPrev:'happy',tapCount:0,v4Lid:1,v4Frame:0,sleeping:false};
+const S={mood:'happy',page:0,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999,touchUntil:0,touchPrev:'happy',tapCount:0,v4Lid:1,v4Frame:0,sleeping:false};
 let ac=null,C='#00ffff',SOFT='#6fffff',DIM='#0058b8';
 ['happy','normal','angry','surprised','sleepy','love','confused'].forEach(m=>{const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;mb()};$('#moods').append(b)});
 [['Auto',-1],['Face',0],['Clock',1],['Timer',2],['Pet',3]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;b.onclick=()=>{S.page=v;pb()};$('#pages').append(b)});
