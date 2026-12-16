@@ -52,7 +52,7 @@ ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-f
 <strong>DeskBuddy V4 development sync</strong> · Firmware branch:
 <a href="https://github.com/Hariharan12-Py/Desk-Buddy/tree/feature/deskbuddy-v4-reboot">feature/deskbuddy-v4-reboot</a>
 · Phase 1 advanced OLED eyes committed (85ca691), <strong>not hardware tested</strong>.
-The interactive face preview below still uses the previous simplified renderer; it is <strong>not yet an exact V4 animation preview</strong>. V3 firmware remains on main.
+The SSD1306/SH1106 face preview now mirrors the V4 Phase 1 eye geometry and animations; hardware validation is still pending. V3 firmware remains on main.
 </aside><main>
 <h1>DeskBuddy v3</h1>
 <p class="lede">ESP32-S3 Super Mini + RGO 0.96-inch IIC OLED + HW-763 touch + active buzzer. Trace the proposed GPIO connections, then test the display controller before powering the full build.</p>
@@ -179,9 +179,9 @@ function ev(e){const t=e.target.closest('[data-i]');hl(t?+t.dataset.i:null)}
 $('#copy').onclick=()=>{const b=$('#copy');try{navigator.clipboard.writeText($('#snip').textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy settings',1500)};
 
 /* simulator */
-const S={mood:'happy',page:-1,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999,touchUntil:0,touchPrev:'happy',tapCount:0};
+const S={mood:'happy',page:-1,hap:70,en:80,eye:0,next:2500,until:0,run:false,t0:0,left:1500000,lastP:-999,touchUntil:0,touchPrev:'happy',tapCount:0,v4Lid:1,v4Frame:0,sleeping:false};
 let ac=null,C='#00ffff',SOFT='#6fffff',DIM='#0058b8';
-['happy','normal','angry','surprised','sleepy','love'].forEach(m=>{const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;mb()};$('#moods').append(b)});
+['happy','normal','angry','surprised','sleepy','love','confused'].forEach(m=>{const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.onclick=()=>{S.mood=m;mb()};$('#moods').append(b)});
 [['Auto',-1],['Face',0],['Clock',1],['Timer',2],['Pet',3]].forEach(([n,v])=>{const b=document.createElement('button');b.textContent=n;b.dataset.v=v;b.onclick=()=>{S.page=v;pb()};$('#pages').append(b)});
 const mb=()=>$('#moods').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mood));
 const pb=()=>$('#pages').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.page));mb();pb();
@@ -203,6 +203,38 @@ function ci(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 function tr(a,b,c,d,e,f,col){g.fillStyle=col;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.lineTo(e,f);g.fill()}
 function ln(a,b,c,d,col){g.strokeStyle=col;g.lineWidth=2.4;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}
 function tx(x,y,t,sz){g.fillStyle=C;g.font=`${10*sz}px "IBM Plex Mono",monospace`;g.textBaseline='top';g.fillText(t,x,y)}
+// V4 OLED preview mirrors the 128x64 firmware geometry and lid easing.
+function faceV4(now){
+ const dt=S.v4Frame?Math.min(80,now-S.v4Frame):40;S.v4Frame=now;
+ const sleepy=S.sleeping||S.mood==='sleepy';
+ const target=(sleepy||S.eye===1)?.08:1,step=dt/110;
+ S.v4Lid+=Math.sign(target-S.v4Lid)*Math.min(Math.abs(target-S.v4Lid),step);
+ const sec=now/1000,dx=sleepy?0:Math.trunc(3*Math.sin(sec*.85)+2*Math.sin(sec*.37));
+ const dy=sleepy?0:Math.trunc(2*Math.sin(sec*.63)),m=S.mood;
+ g.save();g.translate(0,60);g.scale(240/128,240/128);
+ for(let i=0;i<2;i++){
+  const x=Math.trunc((i?85.333:42.666)+dx),y=24+dy;
+  const wink=S.eye===(i===0?2:3);
+  const lid=wink?.08:S.v4Lid;
+  let hh=Math.max(1,Math.trunc(14*lid)),hw=11;
+  if(m==='surprised'&&!sleepy){hw=8;hh=Math.max(1,Math.trunc(17*lid))}
+  if(m==='confused'&&i===1)hh=Math.max(2,hh-6);
+  if(m==='love'&&!sleepy&&!wink&&lid>.65){
+   ci(x-5,y-4,6,C);ci(x+5,y-4,6,C);tr(x-11,y-2,x+11,y-2,x,y+13,C);
+  }else if(hh<=3)rr(x-hw,y-1,hw*2,3,1,C);
+  else rr(x-hw,y-hh,hw*2,hh*2,Math.min(6,hh),C);
+  if(m==='angry'&&!sleepy)ln(x-12,y-19+(i?5:0),x+12,y-19+(i?0:5),C);
+  else if(m==='confused'&&!sleepy)ln(x-11,y-20+(i?5:0),x+11,y-20+(i?0:5),C);
+ }
+ const my=53;
+ if(sleepy){g.fillStyle=C;g.font='9px monospace';g.fillText('Zz',58,my)}
+ else if(m==='surprised'){g.strokeStyle=C;g.lineWidth=1;g.beginPath();g.arc(64,my,4,0,Math.PI*2);g.stroke()}
+ else if(m==='happy'||m==='love'){ln(54,my-3,64,my+2,C);ln(64,my+2,74,my-3,C)}
+ else if(m==='angry')rr(55,my,18,1,0,C);
+ else if(m==='confused')ln(56,my,72,my-2,C);
+ else rr(57,my,14,1,0,C);
+ g.restore();
+}
 function face(now){
  const gx=Math.trunc(5*Math.sin(now/1550)+3*Math.sin(now/3900)),gy=Math.trunc(3*Math.sin(now/2100)),m=S.mood;
  for(let i=0;i<2;i++){const cx=(i?162:78)+gx,cy=110+gy,cl=m==='sleepy'||S.eye===1||(S.eye===2&&i===0)||(S.eye===3&&i===1);
@@ -226,7 +258,7 @@ function render(now){
   g.fillStyle='#e6f4ff';g.font='600 25px "IBM Plex Mono",monospace';g.textBaseline='middle';g.fillText(L[0],8,h*.27);g.fillText(L[1],8,h*.74);return}
  g.fillStyle='#000';g.fillRect(0,0,w,h);const s=Math.min(w,h)/240;g.setTransform(s,0,0,s,(w-240*s)/2,(h-240*s)/2);
  C=d>=3?'#00ffff':'#ffffff';SOFT=d>=3?'#6fffff':'#cfcfcf';DIM=d>=3?'#0058b8':'#8a8a8a';
- if(page===0)face(now);
+ if(page===0)(d===1||d===2?faceV4(now):face(now));
  else if(page===1){tx(8,10,'CLOCK',1.4);tx(8,106,t,d===4?2.3:2.3)}
  else if(page===2){tx(8,10,'FOCUS',1.4);tx(8,100,fmt(Math.ceil(left/1000)),3.6)}
  else{tx(8,10,'VIRTUAL PET',1.4);tx(8,96,'Happy '+S.hap,1.8);tx(8,128,'Energy '+S.en,1.8)}}
