@@ -52,7 +52,7 @@ ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-f
 <strong>DeskBuddy V4 development sync</strong> · Firmware branch:
 <a href="https://github.com/Hariharan12-Py/Desk-Buddy/tree/feature/deskbuddy-v4-reboot">feature/deskbuddy-v4-reboot</a>
 · Phase 1 advanced OLED eyes committed (85ca691), <strong>not hardware tested</strong>.
-V4 idle scenes ACTIVE: one of 10 mini-actions every 15 seconds when awake and idle, lasting 3 seconds. Touch takes priority. Hardware validation is pending. V3 firmware remains on main.
+V4 idle scenes ACTIVE: one of 10 mini-actions every 30 seconds when awake and idle, lasting 3 seconds. Touch takes priority. Hardware validation is pending. V3 firmware remains on main.
 </aside><main>
 <h1>DeskBuddy v3</h1>
 <p class="lede">ESP32-S3 Super Mini + RGO 0.96-inch IIC OLED + HW-763 touch + active buzzer. Trace the proposed GPIO connections, then test the display controller before powering the full build.</p>
@@ -292,20 +292,23 @@ function face(now){
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 // V4 ten idle mini-scenes, mirrored from the OLED firmware.
 const v4Scenes=['SNEAKY PEEK','HERO LANDING','RESPAWN!','CRICKET SIX!','SLEEPY HEAD','TINY DANCE','PIXEL CHOMP','POWER UP!','AFTERNOON','VICTORY!'];
-let v4Scene=-1,v4LastScene=-1,v4SceneStart=0,v4NextScene=performance.now()+15000,v4Manual=false;
+let v4Scene=-1,v4LastScene=-1,v4SceneStart=0,v4NextScene=performance.now()+30000,v4Manual=false,v4LastSleepy=0;
 const v4TestBox=$('#v4tests');
 v4Scenes.forEach((name,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+name;b.onclick=()=>{v4Scene=i;v4Manual=true;v4SceneStart=performance.now();S.page=0;pb();};v4TestBox.append(b)});
-const v4Stop=document.createElement('button');v4Stop.textContent='Stop / Auto';v4Stop.onclick=()=>{v4Manual=false;v4Scene=-1;v4NextScene=performance.now()+15000};v4TestBox.append(v4Stop);
+const v4Stop=document.createElement('button');v4Stop.textContent='Stop / Auto';v4Stop.onclick=()=>{v4Manual=false;v4Scene=-1;v4NextScene=performance.now()+30000};v4TestBox.append(v4Stop);
 function v4IdleTick(now){
  if(v4Manual)return;
  if(cfg.disp!==1&&cfg.disp!==2){v4Scene=-1;return;}
  if(S.mood==='sleepy'||S.run||S.touchUntil||now-S.lastP<3500){
-  v4Scene=-1;v4NextScene=now+15000;return;
+  v4Scene=-1;v4NextScene=now+30000;return;
  }
- if(v4Scene>=0&&now-v4SceneStart>=3600){v4Scene=-1;v4NextScene=now+15000}
+ if(v4Scene>=0&&now-v4SceneStart>=3600){v4Scene=-1;v4NextScene=now+30000}
  if(v4Scene<0&&now>=v4NextScene){
   let pick=Math.floor(Math.random()*10);
+  if((!v4LastSleepy||now-v4LastSleepy>=120000)&&Math.random()<.35)pick=4;
+  if(pick===4&&v4LastSleepy&&now-v4LastSleepy<120000)pick=Math.floor(Math.random()*4);
   if(pick===v4LastScene)pick=(pick+1+Math.floor(Math.random()*9))%10;
+  if(pick===4)v4LastSleepy=now;
   v4Scene=pick;v4LastScene=pick;v4SceneStart=now;
  }
 }
