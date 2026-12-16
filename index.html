@@ -285,7 +285,7 @@ function v4IdleTick(now){
  if(S.mood==='sleepy'||S.run||S.touchUntil||now-S.lastP<3500){
   v4Scene=-1;v4NextScene=now+15000;return;
  }
- if(v4Scene>=0&&now-v4SceneStart>=3000){v4Scene=-1;v4NextScene=now+15000}
+ if(v4Scene>=0&&now-v4SceneStart>=3600){v4Scene=-1;v4NextScene=now+15000}
  if(v4Scene<0&&now>=v4NextScene){
   let pick=Math.floor(Math.random()*10);
   if(pick===v4LastScene)pick=(pick+1+Math.floor(Math.random()*9))%10;
@@ -294,37 +294,63 @@ function v4IdleTick(now){
 }
 function v4DrawScene(now){
  if(v4Scene<0)return;
- const a=v4Scene,p=Math.floor((now-v4SceneStart)/250),x=20+p%9*10;
- g.fillStyle='#000';g.fillRect(0,0,128,64);
- g.save();g.beginPath();g.rect(0,0,128,64);g.clip();
- g.fillStyle=C;g.font='7px monospace';g.fillText(v4Scenes[a],3,9);
- const dot=(xx,yy,r=2)=>ci(xx,yy,r,C);
- switch(a){
- case 0:{ // Sneaky Peek: glance, hide, rise, wink. No text overlay.
-  const t=(now-v4SceneStart)%3000;
-  g.fillStyle='#000';g.fillRect(0,0,128,64);
-  const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
-  let yy=22,dx=0,blink=0;
-  if(t<550)dx=-9*ease(t/550);
-  else if(t<1050)dx=-9+18*ease((t-550)/500);
-  else if(t<1450){dx=9;yy=22+42*ease((t-1050)/400)}
-  else if(t<1850){dx=9;yy=64-42*ease((t-1450)/400)}
-  else if(t<2400){dx=0;blink=ease((t-1850)/170)*(1-ease((t-2200)/170))}
-  const eye=(cx,closed)=>{const ey=yy;const eh=closed?2:24;rr(cx-13+dx,ey+(24-eh)/2,26,eh,9,C);if(!closed){rr(cx-3+dx,ey+7,7,11,3,'#000');}};
-  eye(40,false);eye(88,blink>0.5);
-  if(t>1850){g.strokeStyle=C;g.lineWidth=2;g.beginPath();g.arc(64,48,5,0.2,Math.PI-0.2);g.stroke();}
-  if(t>2400){dot(113,15,2);dot(117,11,1);}
-  break;
- }
- case 1:ln(20,34,43,27,C);ln(85,27,108,34,C);tr(48,43,64,49,64,35,C);tr(80,43,64,49,64,35,C);break;
- case 2:if(p<6){ln(34,25,48,39,C);ln(48,25,34,39,C);ln(80,25,94,39,C);ln(94,25,80,39,C)}else{rr(33,25,17,22,6,C);rr(78,25,17,22,6,C)}break;
- case 3:g.strokeStyle=C;g.beginPath();g.arc(15+x/2,39-p%5*3,4,0,7);g.stroke();g.font='18px monospace';g.fillText('SIX!',51,46);break;
- case 4:rr(27,30,22,2,1,C);rr(79,30,22,2,1,C);g.strokeStyle=C;g.beginPath();g.arc(64,45,3+p%4,0,7);g.stroke();g.fillText('Zz',105,18);break;
- case 5:rr(30,29+p%2*5,18,18,6,C);rr(80,29+(p+1)%2*5,18,18,6,C);g.fillText('*',59,21);break;
- case 6:dot(x,36,11);tr(x,36,x+12,29+p%2*4,x+12,43-p%2*4,'#000');for(let k=75;k<125;k+=12)if(k>x+8)dot(k,36);break;
- case 7:rr(32,24,19,27,7,C);rr(78,24,19,27,7,C);ln(15,27,23,38,C);ln(23,38,15,47,C);ln(113,27,105,38,C);ln(105,38,113,47,C);break;
- case 8:g.strokeStyle=C;g.beginPath();g.arc(35,34,12,0,7);g.arc(80+p%5*3,35,9,0,7);g.arc(93+p%5*3,33,11,0,7);g.stroke();rr(72+p%5*3,44,38,1,0,C);break;
- default:rr(31,28,19,23,7,C);rr(78,28,19,23,7,C);for(let i=0;i<8;i++)dot((i*17+p*3)%128,18+(i*11+p*2)%39,1);g.fillText('WIN',53,43);
+ const id=v4Scene,t=(now-v4SceneStart)%3600,u=t/3600;
+ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ const circle=(x,y,r,fill=true)=>{g.beginPath();g.arc(x,y,Math.max(.1,r),0,Math.PI*2);fill?g.fill():g.stroke()};
+ const line=(x,y,X,Y)=>{g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
+ const box=(x,y,w,h,r=3)=>{g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+ const eyes=(dx=0,dy=0,open=1,tilt=0)=>{
+  for(const cx of [40,88]){const h=Math.max(2,24*open),x=cx-12+dx,y=21+(24-h)/2+dy;
+   box(x,y,24,h,Math.min(8,h/2));if(h>8){g.fillStyle='#000';box(cx-3+dx+tilt,y+7,7,10,3);g.fillStyle='#fff'}}
+ };
+ const spark=(x,y,r)=>{line(x-r,y,x+r,y);line(x,y-r,x,y+r)};
+ g.save();g.beginPath();g.rect(0,0,128,64);g.clip();g.fillStyle='#000';g.fillRect(0,0,128,64);
+ g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=2;
+ switch(id){
+ case 0:{// Sneaky peek: look around, duck, pop up, wink.
+  let dx=t<650?-10*smooth(t/650):t<1250?-10+20*smooth((t-650)/600):t<2100?10:0;
+  let dy=t<1550?0:t<1950?45*smooth((t-1550)/400):t<2450?45*(1-smooth((t-1950)/500)):0;
+  eyes(dx,dy,t>2700&&t<2990?.08:1,t<1250?dx/4:0);
+  if(t>2550){g.beginPath();g.arc(64,48,5,.1,Math.PI-.1);g.stroke()}
+  if(t>3100)spark(112,14,3);break}
+ case 1:{// Hero: narrowing eyes, cape-like sweep, dramatic emblem.
+  const squint=t<850?1-.83*smooth(t/850):t<1600?.17:.17+.83*smooth((t-1600)/650);
+  eyes(0,0,squint);if(t>1000&&t<2700){const q=smooth((t-1000)/600);line(10,56,64,56-22*q);line(118,56,64,56-22*q);line(64,34,57,48);line(64,34,71,48)}
+  if(t>2500){spark(14,15,4);spark(114,15,4)}break}
+ case 2:{// Respawn: glitch eyes, progress bar, pop back.
+  if(t<1000){const d=Math.sin(t/40)*5;eyes(d,0,t%180<50?.12:1)}
+  else if(t<2300){g.font='9px monospace';g.fillText('RESPAWNING',25,23);g.strokeRect(19,34,90,9);g.fillRect(21,36,86*smooth((t-1000)/1300),5)}
+  else{eyes(0,-5*(1-smooth((t-2300)/400)),1);spark(64,12,4)}break}
+ case 3:{// Cricket: track ball, swing, six, celebration.
+  if(t<1500){const bx=10+100*smooth(t/1500),by=40-24*Math.sin(Math.PI*t/1500);eyes((bx-64)/8,0,1);circle(bx,by,3)}
+  else if(t<2300){eyes(0,0,.6);line(14,54,34,25);line(18,54,38,25);circle(94,12,3)}
+  else{eyes(0,-2,1);g.font='bold 22px monospace';g.fillText('6!',52,62);for(let k=0;k<5;k++)spark(12+k*25,15+(k%2)*7,2)}break}
+ case 4:{// Yawn, eyelids, drifting Z.
+  const shut=t<1300?1-.9*smooth(t/1300):t<2400?.1:.1+.9*smooth((t-2400)/900);
+  eyes(0,0,shut);circle(64,53,3+5*Math.sin(Math.PI*clamp(t/3000)),false);
+  g.font='9px monospace';if(t>900)g.fillText('z',100,24-(t-900)/220);if(t>1400)g.fillText('Z',112,26-(t-1400)/200);break}
+ case 5:{// Dance: eye bounce, rhythmic notes, finish pose.
+  const beat=Math.floor(t/300),offset=t<2900?(beat%2?6:-6):0;
+  eyes(offset,Math.abs(Math.sin(t/170))*-6,1,offset/3);
+  for(let k=0;k<3;k++){let x=10+k*52,y=18+Math.sin(t/240+k)*9;circle(x,y,2);line(x+2,y,x+2,y-10);line(x+2,y-10,x+7,y-7)}
+  if(t>2900)spark(64,11,4);break}
+ case 6:{// Arcade chase: Buddy watches the chomper.
+  const px=12+104*smooth(t/3200);eyes((px-64)/12,-3,1);
+  g.fillStyle='#fff';circle(px,55,7);g.fillStyle='#000';g.beginPath();g.moveTo(px,55);g.lineTo(px+9,51-(t%300)/130);g.lineTo(px+9,59+(t%300)/130);g.fill();g.fillStyle='#fff';
+  for(let k=18;k<128;k+=13)if(k>px+9)circle(k,55,1.5);break}
+ case 7:{// Power up: determined eyes, pulsing lightning and aura.
+  eyes(0,0,.65);const z=1+Math.sin(t/100)*.25;
+  for(const side of [-1,1]){const x=64+side*53;line(x,18,x-side*7*z,32);line(x-side*7*z,32,x+side*2,32);line(x+side*2,32,x-side*8*z,49)}
+  if(t>2100){for(let k=0;k<8;k++){const angle=k*Math.PI/4;const rr=21+8*smooth((t-2100)/900);spark(64+Math.cos(angle)*rr,34+Math.sin(angle)*rr,2)}}break}
+ case 8:{// Quiet afternoon: cloud and sun, eyes follow the sky.
+  const cloudX=128-150*smooth(t/3600);circle(20,16,9,false);
+  circle(cloudX,16,7,false);circle(cloudX+10,13,9,false);line(cloudX-7,23,cloudX+18,23);
+  eyes(Math.sin(t/800)*4,3,.8);g.beginPath();g.arc(64,52,5,.1,Math.PI-.1);g.stroke();break}
+ case 9:{// Victory: buildup, jump, confetti, smile.
+  const jump=t<900?0:t<1450?-11*Math.sin(Math.PI*(t-900)/550):0;
+  eyes(0,jump,1);g.beginPath();g.arc(64,49+jump,7,.15,Math.PI-.15);g.stroke();
+  if(t>1100)for(let k=0;k<18;k++){const x=(k*31+17)%128,y=((k*19+(t-1100)/18)%63);g.fillRect(x,y,2,3)}
+  if(t>2500){spark(12,13,4);spark(115,13,4)}break}
  }
  g.restore();
 }
