@@ -232,7 +232,19 @@ function tx(x,y,t,sz){g.fillStyle=C;g.font=`${10*sz}px "IBM Plex Mono",monospace
 function faceV4(now){
  const dt=S.v4Frame?Math.min(80,now-S.v4Frame):40;S.v4Frame=now;
  const sleepy=S.sleeping||S.mood==='sleepy',m=S.mood;
- const sec=now/1000,tx=sleepy?0:4*Math.sin(sec*.85)+2*Math.sin(sec*.37),ty=sleepy?0:2*Math.sin(sec*.63);
+ // Free-look is paused by touch, sleep, focus sessions and idle scenes.
+ const freeLook=!sleepy&&!S.run&&!S.touchUntil&&v4Scene<0;
+ if(!freeLook){S.v4LookX=0;S.v4LookY=0;S.v4LookHold=0;S.v4NextLook=now+2500}
+ else{
+  if(S.v4LookHold&&now>=S.v4LookHold){S.v4LookX=0;S.v4LookY=0;S.v4LookHold=0}
+  if(!S.v4LookHold&&now>=(S.v4NextLook??0)){
+   S.v4LookX=Math.floor(Math.random()*13)-6;
+   S.v4LookY=Math.floor(Math.random()*5)-2;
+   S.v4LookHold=now+650+Math.random()*850;
+   S.v4NextLook=S.v4LookHold+1800+Math.random()*2400;
+  }
+ }
+ const tx=S.v4LookX??0,ty=S.v4LookY??0;
  S.v4Gx=(S.v4Gx??0)+(tx-(S.v4Gx??0))*Math.min(1,dt/190);
  S.v4Gy=(S.v4Gy??0)+(ty-(S.v4Gy??0))*Math.min(1,dt/190);
  S.v4Lids??=[1,1];
