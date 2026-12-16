@@ -313,18 +313,26 @@ function v4DrawScene(now){
   eyes(dx,dy,t>2700&&t<2990?.08:1,t<1250?dx/4:0);
   if(t>2550){g.beginPath();g.arc(64,48,5,.1,Math.PI-.1);g.stroke()}
   if(t>3100)spark(112,14,3);break}
- case 1:{// Hero: narrowing eyes, cape-like sweep, dramatic emblem.
-  const squint=t<850?1-.83*smooth(t/850):t<1600?.17:.17+.83*smooth((t-1600)/650);
-  eyes(0,0,squint);if(t>1000&&t<2700){const q=smooth((t-1000)/600);line(10,56,64,56-22*q);line(118,56,64,56-22*q);line(64,34,57,48);line(64,34,71,48)}
-  if(t>2500){spark(14,15,4);spark(114,15,4)}break}
+ case 1:{// Hero landing: cinematic descent, impact shockwave, determined stare
+  const drop=t<1050?-33+33*smooth(t/1050):0;
+  const impact=t>=1050&&t<1700;
+  const recoil=impact?Math.sin((t-1050)/650*Math.PI)*5:0;
+  eyes(0,drop+recoil,t<1050?.65:t<1850?.22: .22+.78*smooth((t-1850)/750));
+  if(t<1350){const capeY=42+drop;line(15,capeY,38,35+drop);line(113,capeY,90,35+drop);}
+  if(t>=1050&&t<2450){const radius=4+54*smooth((t-1050)/1400);g.beginPath();g.ellipse(64,54,radius,Math.max(1,radius*.16),0,0,Math.PI*2);g.stroke();}
+  if(t>=1250&&t<2300)for(let k=0;k<7;k++){const x=64+(k-3)*15,y=52-22*smooth((t-1250)/950)*(k%2?1:.6);spark(x,y,2)}
+  if(t>2700){spark(17,16,4);spark(111,16,4)}
+  break}
  case 2:{// Respawn: glitch eyes, progress bar, pop back.
   if(t<1000){const d=Math.sin(t/40)*5;eyes(d,0,t%180<50?.12:1)}
   else if(t<2300){g.font='9px monospace';g.fillText('RESPAWNING',25,23);g.strokeRect(19,34,90,9);g.fillRect(21,36,86*smooth((t-1000)/1300),5)}
   else{eyes(0,-5*(1-smooth((t-2300)/400)),1);spark(64,12,4)}break}
- case 3:{// Cricket: track ball, swing, six, celebration.
-  if(t<1500){const bx=10+100*smooth(t/1500),by=40-24*Math.sin(Math.PI*t/1500);eyes((bx-64)/8,0,1);circle(bx,by,3)}
-  else if(t<2300){eyes(0,0,.6);line(14,54,34,25);line(18,54,38,25);circle(94,12,3)}
-  else{eyes(0,-2,1);g.font='bold 22px monospace';g.fillText('6!',52,62);for(let k=0;k<5;k++)spark(12+k*25,15+(k%2)*7,2)}break}
+ case 3:{// Cricket: incoming ball, big swing, soaring six, fireworks
+  if(t<900){const bx=120-100*smooth(t/900),by=17+22*smooth(t/900);eyes((bx-64)/10,0,1);circle(bx,by,3);}
+  else if(t<1450){const swing=smooth((t-900)/550);eyes(0,0,.5);line(12+35*swing,57,38+42*swing,18);line(16+35*swing,57,42+42*swing,18);circle(34+65*swing,34-22*swing,3)}
+  else if(t<2550){const q=(t-1450)/1100;const bx=105-95*q,by=38-30*Math.sin(Math.PI*q)-12*q;eyes((bx-64)/13,-2,1);circle(bx,by,3);for(let k=1;k<4;k++)circle(bx+k*7,by+k*2,1);}
+  else{eyes(0,-3,1);g.font='bold 20px monospace';g.fillText('SIX!',40,62);for(let k=0;k<7;k++)spark(10+k*18,14+(k%3)*7,2+(k%2));}
+  break}
  case 4:{// Yawn, eyelids, drifting Z.
   const shut=t<1300?1-.9*smooth(t/1300):t<2400?.1:.1+.9*smooth((t-2400)/900);
   eyes(0,0,shut);circle(64,53,3+5*Math.sin(Math.PI*clamp(t/3000)),false);
@@ -338,19 +346,31 @@ function v4DrawScene(now){
   const px=12+104*smooth(t/3200);eyes((px-64)/12,-3,1);
   g.fillStyle='#fff';circle(px,55,7);g.fillStyle='#000';g.beginPath();g.moveTo(px,55);g.lineTo(px+9,51-(t%300)/130);g.lineTo(px+9,59+(t%300)/130);g.fill();g.fillStyle='#fff';
   for(let k=18;k<128;k+=13)if(k>px+9)circle(k,55,1.5);break}
- case 7:{// Power up: determined eyes, pulsing lightning and aura.
-  eyes(0,0,.65);const z=1+Math.sin(t/100)*.25;
-  for(const side of [-1,1]){const x=64+side*53;line(x,18,x-side*7*z,32);line(x-side*7*z,32,x+side*2,32);line(x+side*2,32,x-side*8*z,49)}
-  if(t>2100){for(let k=0;k<8;k++){const angle=k*Math.PI/4;const rr=21+8*smooth((t-2100)/900);spark(64+Math.cos(angle)*rr,34+Math.sin(angle)*rr,2)}}break}
- case 8:{// Quiet afternoon: cloud and sun, eyes follow the sky.
-  const cloudX=128-150*smooth(t/3600);circle(20,16,9,false);
-  circle(cloudX,16,7,false);circle(cloudX+10,13,9,false);line(cloudX-7,23,cloudX+18,23);
-  eyes(Math.sin(t/800)*4,3,.8);g.beginPath();g.arc(64,52,5,.1,Math.PI-.1);g.stroke();break}
- case 9:{// Victory: buildup, jump, confetti, smile.
-  const jump=t<900?0:t<1450?-11*Math.sin(Math.PI*(t-900)/550):0;
-  eyes(0,jump,1);g.beginPath();g.arc(64,49+jump,7,.15,Math.PI-.15);g.stroke();
-  if(t>1100)for(let k=0;k<18;k++){const x=(k*31+17)%128,y=((k*19+(t-1100)/18)%63);g.fillRect(x,y,2,3)}
-  if(t>2500){spark(12,13,4);spark(115,13,4)}break}
+ case 7:{// Anime power-up: charge, tremble, lightning, aura burst
+  const charge=smooth(t/2000),shake=t<2300?Math.sin(t/37)*charge*3:0;
+  eyes(shake,0,1-.55*charge,0);
+  for(let side of [-1,1]){const x=64+side*49;const zig=5+charge*9;line(x,15,x-side*zig,29);line(x-side*zig,29,x+side*3,30);line(x+side*3,30,x-side*zig,49);}
+  for(let k=0;k<6;k++){const angle=k*Math.PI/3+t/430;const rad=12+charge*18;circle(64+Math.cos(angle)*rad,34+Math.sin(angle)*rad,1.3);}
+  if(t>2050){const blast=smooth((t-2050)/1100);for(let k=0;k<12;k++){const a=k*Math.PI/6,r=12+55*blast;line(64+Math.cos(a)*(r-7),34+Math.sin(a)*(r-7),64+Math.cos(a)*r,34+Math.sin(a)*r)}}
+  if(t>2850)eyes(0,0,.9);
+  break}
+ case 8:{// Golden-hour afternoon: sun rays, passing cloud, drifting bird, content eyes
+  const cloudX=139-167*smooth(t/3600),birdX=125-135*smooth(t/3100);
+  circle(20,14,8,false);for(let k=0;k<8;k++){const a=k*Math.PI/4;line(20+Math.cos(a)*11,14+Math.sin(a)*11,20+Math.cos(a)*14,14+Math.sin(a)*14)}
+  circle(cloudX,15,7,false);circle(cloudX+10,12,9,false);line(cloudX-7,22,cloudX+18,22);
+  line(birdX,31,birdX+4,29+Math.sin(t/160)*2);line(birdX+4,29+Math.sin(t/160)*2,birdX+8,31);
+  eyes(4*Math.sin(t/1000),3,.85,2*Math.sin(t/1000));
+  g.beginPath();g.arc(64,53,5,.1,Math.PI-.1);g.stroke();
+  if(t>2700)spark(111,42,2);
+  break}
+ case 9:{// Victory: anticipation, leap, trophy, falling confetti
+  const crouch=t<700?5*smooth(t/700):0;
+  const jump=t>=700&&t<1900?-18*Math.sin(Math.PI*(t-700)/1200):0;
+  eyes(0,crouch+jump,t<700?.8:1);
+  if(t>1050){const q=smooth((t-1050)/600);g.strokeRect(56,51-11*q,16,11);line(60,51-11*q,64,55-11*q);line(64,55-11*q,68,51-11*q);line(64,55-11*q,64,59-11*q);}
+  if(t>1450)for(let k=0;k<24;k++){const x=(k*37+11)%128,y=(k*19+(t-1450)/14)%64;g.fillRect(x,y,2+(k%2),2);}
+  if(t>2450){spark(12,12,4);spark(115,12,4);g.beginPath();g.arc(64,49,7,.1,Math.PI-.1);g.stroke();}
+  break}
  }
  g.restore();
 }
