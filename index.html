@@ -1,6 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>DeskBuddy v3 – Wiring Bench</title>
+<html lang="en"><head><meta charset="utf-8"><title>DeskBuddy V4 – Wiring Bench</title>
 <meta name="claude:search" content="Interactive wiring bench for DeskBuddy v3. Default setup: ESP32-S3 Super Mini, RGO 0.96-inch I2C OLED, HW-763 touch module and active buzzer. Other board and display configurations remain selectable. Choose board and display, trace wires, check pin conflicts, tap the pad to beep.">
+<meta name="deskbuddy-firmware-branch" content="feature/deskbuddy-v4-reboot">
+<meta name="deskbuddy-firmware-commit" content="85ca6912a2d8dba08d1c0d5755c91969cdc59cf5">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -46,7 +48,12 @@ td{padding:6px;border-bottom:1px solid var(--line)}tr.r{cursor:pointer}tr.r:hove
 pre{background:var(--panel2);padding:12px;border-radius:10px;overflow-x:auto;font:500 12.5px/1.6 var(--mono);margin:8px 0}
 ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-family:var(--mono);font-size:.92em}
 @media (prefers-reduced-motion:reduce){.pulse,.ring .waves path,.tapfx .glow{animation:none}.wg,button{transition:none}}
-</style></head><body><main>
+</style></head><body><aside style="max-width:1040px;margin:12px auto;padding:12px 16px;border:1px solid #8b9298;border-radius:10px;font:14px system-ui">
+<strong>DeskBuddy V4 development sync</strong> · Firmware branch:
+<a href="https://github.com/Hariharan12-Py/Desk-Buddy/tree/feature/deskbuddy-v4-reboot">feature/deskbuddy-v4-reboot</a>
+· Phase 1 advanced OLED eyes committed (85ca691), <strong>not hardware tested</strong>.
+The interactive face preview below still uses the previous simplified renderer; it is <strong>not yet an exact V4 animation preview</strong>. V3 firmware remains on main.
+</aside><main>
 <h1>DeskBuddy v3</h1>
 <p class="lede">ESP32-S3 Super Mini + RGO 0.96-inch IIC OLED + HW-763 touch + active buzzer. Trace the proposed GPIO connections, then test the display controller before powering the full build.</p>
 
