@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>DeskBuddy v3 – Wiring Bench</title>
-<meta name="claude:search" content="Interactive wiring bench for the DeskBuddy v3 ESP32 / ESP8266 desk robot. A realistic ESP dev board is wired with jumper wires to an ST7789 TFT showing a live animated face, a TTP223 touch pad, an active buzzer and an optional servo. Choose board and display, trace wires, check pin conflicts, tap the pad to beep.">
+<meta name="claude:search" content="Interactive wiring bench for DeskBuddy v3. Default setup: ESP32-S3 Super Mini, RGO 0.96-inch I2C OLED, HW-763 touch module and active buzzer. Other board and display configurations remain selectable. Choose board and display, trace wires, check pin conflicts, tap the pad to beep.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -48,11 +48,11 @@ ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-f
 @media (prefers-reduced-motion:reduce){.pulse,.ring .waves path,.tapfx .glow{animation:none}.wg,button{transition:none}}
 </style></head><body><main>
 <h1>DeskBuddy v3</h1>
-<p class="lede">The wiring bench for your ESP desk robot. Pick your board, trace every jumper wire, and tap once for a happy face and beep, or twice for a love face and two beeps.</p>
+<p class="lede">ESP32-S3 Super Mini + RGO 0.96-inch IIC OLED + HW-763 touch + active buzzer. Trace the proposed GPIO connections, then test the display controller before powering the full build.</p>
 
 <div class="bar">
  <div class="grp" id="boards"><span>Board</span></div>
- <div class="grp"><span>Display</span><select id="disp" aria-label="Display type"><option value="0">None (browser only)</option><option value="1">SSD1306 OLED</option><option value="2">SH1106 OLED</option><option value="3">ST7735 TFT</option><option value="4" selected>ST7789 TFT 240×240</option><option value="5">I²C LCD 16×2</option></select></div>
+ <div class="grp"><span>Display</span><select id="disp" aria-label="Display type"><option value="0">None (browser only)</option><option value="1" selected>SSD1306 OLED 0.96-inch (RGO IIC V2.0)</option><option value="2">SH1106 OLED</option><option value="3">ST7735 TFT</option><option value="4">ST7789 TFT 240×240</option><option value="5">I²C LCD 16×2</option></select></div>
  <div class="grp" id="parts"><span>Parts</span></div>
 </div>
 <div class="status" id="warns" aria-live="polite"></div>
@@ -69,20 +69,20 @@ ul{margin:8px 0 0;padding-left:18px;color:var(--mut)}li{margin:4px 0}code{font-f
 <div class="two">
  <div class="card"><h2>Pin-by-pin</h2><table><thead><tr><th></th><th>ESP pin</th><th>Signal</th><th>Goes to</th></tr></thead><tbody id="tb"></tbody></table></div>
  <div class="card"><h2>Sketch settings</h2><pre id="snip"></pre><button id="copy">Copy settings</button>
-  <ul><li>Wi‑Fi: <b>DeskBuddy-Robot</b>, password <b>buddy1234</b>. Open the address Serial prints.</li><li>Keep all three <code>.h</code> files beside <code>DeskBuddyV3.ino</code>.</li><li>Use an <b>active</b> 3.3 V buzzer, or drive it through a transistor.</li></ul></div>
+  <ul><li>Wi‑Fi: <b>DeskBuddy-Robot</b>, password <b>buddy1234</b>. Open the address Serial prints.</li><li>Keep all three <code>.h</code> files beside <code>DeskBuddyV3.ino</code>.</li><li>Use an <b>active</b> 3.3 V buzzer, or drive it through a transistor. Verify module voltage before connecting.</li><li>ESP32-S3 Super Mini: OLED SDA GPIO8, SCK GPIO9, touch I/O GPIO5, buzzer I/O GPIO6. OLED controller assumed SSD1306 pending hardware test.</li><li>Keep the LiPo battery disconnected. Bare castellated pads require secure soldered headers or a compatible adapter; do not push loose wires against pads.</li></ul></div>
 </div>
 </main>
 <script>
 const $=s=>document.querySelector(s);
-const cfg={board:'esp32',disp:4,touch:1,buz:1,servo:0};
+const cfg={board:'s3',disp:1,touch:1,buz:1,servo:0};
 const D8={4:'D2',5:'D1',15:'D8',2:'D4',16:'D0',14:'D5',13:'D7',12:'D6'};
 const BD={esp32:{n:'ESP32 DevKit',chip:'ESP32-WROOM-32',p:{sda:21,scl:22,cs:5,dc:2,rst:4,sck:18,mosi:23,servo:25,touch:19,buz:26}},
 c3:{n:'ESP32‑C3',chip:'ESP32-C3-MINI-1',p:{sda:8,scl:9,cs:7,dc:6,rst:5,sck:4,mosi:6,servo:3,touch:4,buz:5}},
-s3:{n:'ESP32‑S3',chip:'ESP32-S3-WROOM-1',p:{sda:8,scl:9,cs:10,dc:11,rst:12,sck:12,mosi:11,servo:4,touch:5,buz:6}},
+s3:{n:'ESP32‑S3 Super Mini',chip:'ESP32-S3',p:{sda:8,scl:9,cs:10,dc:11,rst:12,sck:12,mosi:11,servo:4,touch:5,buz:6}},
 e8266:{n:'ESP8266 NodeMCU',chip:'ESP-12E',p:{sda:4,scl:5,cs:15,dc:2,rst:16,sck:14,mosi:13,servo:14,touch:12,buz:13}}};
 const SN={sck:'SCK',mosi:'MOSI',cs:'CS',dc:'DC',rst:'RST',sda:'SDA',scl:'SCL',touch:'TOUCH',buz:'BUZZ',servo:'SERVO'};
 const COL={'3V3':'#ff5a52','5V':'#ff9a3c',GND:'#9aa7b3',sck:'#ffd83d',mosi:'#3ddc84',cs:'#b57cff',dc:'#4aa3ff',rst:'#ff6fb5',sda:'#3ddc84',scl:'#ffd83d',touch:'#2fe0e8',buz:'#ff9a3c',servo:'#f08cff'};
-const I2C=[['GND','GND'],['VCC','3V3'],['SCL','scl'],['SDA','sda']];
+const I2C=[['GND','GND'],['VDD','3V3'],['SCK','scl'],['SDA','sda']];
 const DS={0:{n:'No display',pins:[]},1:{n:'SSD1306 OLED 128×64',pins:I2C,lib:'Adafruit_SSD1306 + Adafruit_GFX',sz:[176,88],pcb:'#12263f'},2:{n:'SH1106 OLED 128×64',pins:I2C,lib:'Adafruit_SH110X + Adafruit_GFX',sz:[176,88],pcb:'#12263f'},
 3:{n:'ST7735 TFT 128×160',pins:[['VCC','3V3'],['GND','GND'],['SCK','sck'],['SDA','mosi'],['CS','cs'],['A0/DC','dc'],['RST','rst'],['LED','3V3']],lib:'Adafruit_ST7735 + Adafruit_GFX',sz:[120,150],pcb:'#7a1620'},
 4:{n:'ST7789 TFT 240×240',pins:[['GND','GND'],['VCC','3V3'],['SCL','sck'],['SDA','mosi'],['RES','rst'],['DC','dc'],['CS','cs'],['BLK','3V3']],lib:'Adafruit_ST7789 + Adafruit_GFX',sz:[156,156],pcb:'#0d2f5a'},
@@ -132,7 +132,7 @@ const cfgW=b=>b.chip.length>13?150:130;
 function build(){
  const b=BD[cfg.board],P=b.p,mods=[];
  if(cfg.disp>0)mods.push({id:'d',t:DS[cfg.disp].n,pins:DS[cfg.disp].pins});
- if(cfg.touch)mods.push({id:'touch',t:'TTP223 touch',pins:[['VCC','3V3'],['GND','GND'],['I/O','touch']]});
+ if(cfg.touch)mods.push({id:'touch',t:'HW-763 touch (TTP223-style)',pins:[['VCC','3V3'],['GND','GND'],['I/O','touch']]});
  if(cfg.buz)mods.push({id:'buz',t:'Active buzzer',pins:[['+','buz'],['−','GND']]});
  if(cfg.servo)mods.push({id:'sv',t:'Servo (optional)',pins:[['SIG','servo'],['V+','5V'],['GND','GND']]});
  let y=0;W=[];const ts={};
