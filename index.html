@@ -399,43 +399,55 @@ const bunnyMoods=['Happy','Blink','Wink','Excited','Sleepy','Curious','Surprised
 let bunnyMood='Happy';
 bunnyMoods.forEach(name=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{bunnyMood=name;S.page=3;pb()};document.querySelector('#bunnyfaces').append(b)});
 function bunnyFace(now){
- const blink=bunnyMood==='Blink'||(bunnyMood==='Happy'&&Math.sin(now/650)>0.985);
- const sleepy=bunnyMood==='Sleepy',excited=bunnyMood==='Excited';
- const wiggle=Math.sin(now/250)*2,hop=excited?Math.abs(Math.sin(now/230))*3:Math.sin(now/850)*.5;
- g.save();g.translate(0,-hop);
- g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=2;g.lineJoin='round';
- // Floppy ears with dark interiors: legible at actual OLED resolution.
- g.save();g.translate(35,22);g.rotate((-10+wiggle)/180*Math.PI);
- g.beginPath();g.ellipse(-13,3,12,22,-.65,0,Math.PI*2);g.fill();
- g.fillStyle='#000';g.beginPath();g.ellipse(-13,4,7,16,-.65,0,Math.PI*2);g.fill();g.restore();
- g.save();g.translate(93,22);g.rotate((10-wiggle)/180*Math.PI);
- g.beginPath();g.ellipse(13,3,12,22,.65,0,Math.PI*2);g.fill();
- g.fillStyle='#000';g.beginPath();g.ellipse(13,4,7,16,.65,0,Math.PI*2);g.fill();g.restore();
- // Round fluffy face, tuft, cheeks.
- g.fillStyle='#fff';g.beginPath();g.ellipse(64,35,35,27,0,0,Math.PI*2);g.fill();
- g.beginPath();g.moveTo(58,12);g.lineTo(62,4);g.lineTo(66,12);g.lineTo(72,7);g.lineTo(71,17);g.fill();
- g.fillStyle='#000';g.beginPath();g.ellipse(64,37,31,23,0,0,Math.PI*2);g.fill();
- const eye=(x,closed,focus=false)=>{
-  if(closed){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,34,6,.1,Math.PI-.1);g.stroke();return}
-  g.fillStyle='#fff';g.beginPath();g.ellipse(x,32,focus?5:7,focus?6:9,0,0,Math.PI*2);g.fill();
-  g.fillStyle='#000';g.beginPath();g.ellipse(x+(bunnyMood==='Curious'?2:0),33,3,5,0,0,Math.PI*2);g.fill();
-  g.fillStyle='#fff';g.fillRect(x-1,29,2,2);
+ // Fluffy lop-eared bunny: reference-led 128x64 monochrome OLED pixel preview.
+ const mood=bunnyMood,closed=mood==='Blink'||mood==='Sleepy'||mood==='Excited';
+ const bounce=mood==='Excited'?Math.abs(Math.sin(now/240))*3:Math.sin(now/900)*.6;
+ const earWave=Math.sin(now/400)*2.4;
+ const stroke=(path,width=2)=>{g.strokeStyle='#fff';g.lineWidth=width;g.lineCap='round';g.lineJoin='round';g.beginPath();path();g.stroke()};
+ g.save();g.translate(0,-bounce);
+ // Broad, low, floppy ears with dark hollow centers, not pointed cat ears.
+ const ear=(flip)=>{
+  g.save();g.translate(64,0);g.scale(flip,1);g.translate(0,earWave*.35);
+  g.fillStyle='#fff';g.beginPath();
+  g.moveTo(24,18);g.bezierCurveTo(42,7,55,15,62,31);
+  g.bezierCurveTo(70,51,55,56,46,49);
+  g.bezierCurveTo(37,43,34,29,24,27);g.closePath();g.fill();
+  g.fillStyle='#000';g.beginPath();g.moveTo(31,21);
+  g.bezierCurveTo(46,14,54,24,58,35);g.bezierCurveTo(63,48,54,49,48,44);
+  g.bezierCurveTo(40,37,39,27,31,25);g.closePath();g.fill();g.restore();
  };
- eye(51,blink||sleepy||excited||bunnyMood==='Wink',bunnyMood==='Focused');
- eye(77,blink||sleepy||excited,bunnyMood==='Focused');
- if(bunnyMood==='Focused'){g.strokeStyle='#fff';g.beginPath();g.moveTo(43,23);g.lineTo(57,27);g.moveTo(71,27);g.lineTo(85,23);g.stroke()}
- g.fillStyle='#fff';g.fillRect(62,43,4,2);
- g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();
- if(bunnyMood==='Surprised'){g.arc(64,50,3,0,Math.PI*2)}
- else{g.moveTo(64,45);g.lineTo(61,48);g.moveTo(64,45);g.lineTo(67,48)}g.stroke();
- // Fluffy cheek marks and tiny paws on the lower edge.
- g.fillStyle='#fff';g.fillRect(39,43,3,2);g.fillRect(86,43,3,2);
- g.beginPath();g.ellipse(49,58,10,5,0,Math.PI,Math.PI*2);g.fill();
- g.beginPath();g.ellipse(79,58,10,5,0,Math.PI,Math.PI*2);g.fill();
- if(bunnyMood==='Curious'||bunnyMood==='Surprised'){
-  g.font='bold 10px monospace';g.fillText(bunnyMood==='Curious'?'?':'!',105,12);
+ ear(1);ear(-1);
+ // White fluffy outline and dark face with small spiky crown tuft.
+ g.fillStyle='#fff';g.beginPath();g.moveTo(30,47);
+ g.bezierCurveTo(23,34,28,17,43,12);
+ g.lineTo(53,10);g.lineTo(57,13);g.lineTo(60,5);g.lineTo(65,11);
+ g.lineTo(70,7);g.lineTo(72,13);g.bezierCurveTo(96,11,105,32,99,48);
+ g.bezierCurveTo(93,58,36,59,30,47);g.fill();
+ g.fillStyle='#000';g.beginPath();g.moveTo(34,45);
+ g.bezierCurveTo(28,30,37,17,53,17);g.lineTo(58,18);g.lineTo(63,13);
+ g.lineTo(68,19);g.bezierCurveTo(91,15,101,33,95,46);
+ g.bezierCurveTo(88,54,41,55,34,45);g.fill();
+ // Large luminous eyes, tiny dark pupils and white catchlights.
+ const eye=(x,i)=>{
+  if(closed||mood==='Wink'&&i===1){
+   stroke(()=>{g.moveTo(x-7,34);g.quadraticCurveTo(x,41,x+7,34)},2.3);return;
+  }
+  if(mood==='Focused')stroke(()=>{g.moveTo(x-8,24+i*2);g.lineTo(x+8,28-i*2)},2);
+  g.fillStyle='#fff';g.beginPath();g.ellipse(x,34,mood==='Surprised'?7:8,mood==='Surprised'?10:9,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#000';g.beginPath();g.ellipse(x+(mood==='Curious'?2:0),35,4.2,6,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.arc(x-2,31,2,0,Math.PI*2);g.fill();
+ };
+ eye(51,0);eye(77,1);
+ // Little cheeks and mouth.
+ g.fillStyle='#fff';for(const x of [38,41,85,88])g.fillRect(x,45,2,1);
+ stroke(()=>{g.moveTo(62,46);g.lineTo(64,48);g.lineTo(66,46)},1.3);
+ if(mood==='Surprised')stroke(()=>g.arc(64,51,2.8,0,Math.PI*2),1.3);
+ else stroke(()=>{g.moveTo(64,48);g.quadraticCurveTo(60,53,58,49);g.moveTo(64,48);g.quadraticCurveTo(68,53,70,49)},1.1);
+ // Two tiny paws hanging over the lower edge.
+ g.fillStyle='#fff';for(const x of [46,74]){g.beginPath();g.roundRect(x,53,9,9,3);g.fill();g.fillStyle='#000';g.fillRect(x+3,54,1,2);g.fillRect(x+6,54,1,2);g.fillStyle='#fff'}
+ if(mood==='Curious'||mood==='Surprised'||mood==='Sleepy'){
+  g.fillStyle='#fff';g.font='10px monospace';g.fillText(mood==='Curious'?'?':mood==='Sleepy'?'z':'!',108,14);
  }
- if(sleepy){g.font='9px monospace';g.fillText('zZ',104,13)}
  g.restore();
 }
 function render(now){
