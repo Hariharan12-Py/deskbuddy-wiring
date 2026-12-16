@@ -274,7 +274,7 @@ function face(now){
  else if(m==='sleepy')ln(mx-14,my,mx+14,my,DIM);else{ln(mx-13,my,mx,my+3,C);ln(mx,my+3,mx+13,my,C)}}
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 // V4 ten idle mini-scenes, mirrored from the OLED firmware.
-const v4Scenes=['FLYING KISS','HERO LANDING','RESPAWN!','CRICKET SIX!','SLEEPY HEAD','TINY DANCE','PIXEL CHOMP','POWER UP!','AFTERNOON','VICTORY!'];
+const v4Scenes=['SNEAKY PEEK','HERO LANDING','RESPAWN!','CRICKET SIX!','SLEEPY HEAD','TINY DANCE','PIXEL CHOMP','POWER UP!','AFTERNOON','VICTORY!'];
 let v4Scene=-1,v4LastScene=-1,v4SceneStart=0,v4NextScene=performance.now()+15000,v4Manual=false;
 const v4TestBox=$('#v4tests');
 v4Scenes.forEach((name,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+name;b.onclick=()=>{v4Scene=i;v4Manual=true;v4SceneStart=performance.now();S.page=0;pb();};v4TestBox.append(b)});
@@ -300,7 +300,22 @@ function v4DrawScene(now){
  g.fillStyle=C;g.font='7px monospace';g.fillText(v4Scenes[a],3,9);
  const dot=(xx,yy,r=2)=>ci(xx,yy,r,C);
  switch(a){
- case 0:rr(24,30,22,2,1,C);dot(80+p%4*4,28,4);dot(88+p%4*4,28,4);tr(76+p%4*4,29,92+p%4*4,29,84+p%4*4,43,C);break;
+ case 0:{ // Sneaky Peek: glance, hide, rise, wink. No text overlay.
+  const t=(now-v4SceneStart)%3000;
+  g.fillStyle='#000';g.fillRect(0,0,128,64);
+  const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+  let yy=22,dx=0,blink=0;
+  if(t<550)dx=-9*ease(t/550);
+  else if(t<1050)dx=-9+18*ease((t-550)/500);
+  else if(t<1450){dx=9;yy=22+42*ease((t-1050)/400)}
+  else if(t<1850){dx=9;yy=64-42*ease((t-1450)/400)}
+  else if(t<2400){dx=0;blink=ease((t-1850)/170)*(1-ease((t-2200)/170))}
+  const eye=(cx,closed)=>{const ey=yy;const eh=closed?2:24;rr(cx-13+dx,ey+(24-eh)/2,26,eh,9,C);if(!closed){rr(cx-3+dx,ey+7,7,11,3,'#000');}};
+  eye(40,false);eye(88,blink>0.5);
+  if(t>1850){g.strokeStyle=C;g.lineWidth=2;g.beginPath();g.arc(64,48,5,0.2,Math.PI-0.2);g.stroke();}
+  if(t>2400){dot(113,15,2);dot(117,11,1);}
+  break;
+ }
  case 1:ln(20,34,43,27,C);ln(85,27,108,34,C);tr(48,43,64,49,64,35,C);tr(80,43,64,49,64,35,C);break;
  case 2:if(p<6){ln(34,25,48,39,C);ln(48,25,34,39,C);ln(80,25,94,39,C);ln(94,25,80,39,C)}else{rr(33,25,17,22,6,C);rr(78,25,17,22,6,C)}break;
  case 3:g.strokeStyle=C;g.beginPath();g.arc(15+x/2,39-p%5*3,4,0,7);g.stroke();g.font='18px monospace';g.fillText('SIX!',51,46);break;
