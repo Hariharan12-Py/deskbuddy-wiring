@@ -68,7 +68,7 @@ V4 Phase 1 preview ACTIVE: Face selected by default. Choose Confused, Surprised,
 <div class="tip">Hover or tap a wire to trace it. Tap the gold pad on the touch module.</div></div>
 
 <div class="ctl">
- <div class="grp" id="moods"><span>V4 OLED expressions 👀 · Tap pad 3× confused, 4× angry</span></div>
+ <div class="grp" id="moods"><span>V4 OLED expressions 👀 · Tap 3× Confused, 4× Angry (up to 1s apart)</span></div>
  <div class="grp" id="pages"><span>Screen (Face selected by default)</span></div>
  <div class="grp"><button id="tstart">Start timer</button><button id="treset">Reset</button><button id="play">Play</button><button id="care">Care</button></div>
 </div>
@@ -192,10 +192,19 @@ $('#care').onclick=()=>{S.hap=Math.min(100,S.hap+5);S.en=Math.min(100,S.en+5)};
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=2700;v.gain.value=.04;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.11)}catch(e){}}
 // Match V4 firmware: single=happy, double=love, triple=confused, 4+=angry.
 let v4TapTimer=null;
+function v4React(count){
+ if(!S.touchUntil||performance.now()>=S.touchUntil)S.touchPrev=S.mood;
+ S.mood=count===1?'happy':count===2?'love':count===3?'confused':'angry';
+ S.touchUntil=performance.now()+2100;
+ if(count===1)S.hap=Math.min(100,S.hap+3);
+ if(count===2)S.hap=Math.min(100,S.hap+8);
+ mb();if(cfg.buz)beep();
+}
 function tap(){
  const n=performance.now();
  if(!cfg.touch||n-S.lastP<90)return;
- S.lastP=n;S.tapCount=Math.min(5,S.tapCount+1);
+ if(n-S.lastP>1000)S.tapCount=0;
+ S.lastP=n;S.tapCount=Math.min(4,S.tapCount+1);
  const pad=$('#pad'),bz=$('#bzg');
  if(pad){pad.classList.remove('tapfx');void pad.getBoundingClientRect();pad.classList.add('tapfx')}
  if(cfg.buz&&bz){bz.classList.remove('ring');void bz.getBoundingClientRect();bz.classList.add('ring')}
@@ -203,15 +212,14 @@ function tap(){
  ws.forEach(w=>w.classList.add('pulse'));
  setTimeout(()=>ws.forEach(w=>w.classList.remove('pulse')),1700);
  clearTimeout(v4TapTimer);
- v4TapTimer=setTimeout(()=>{
-  const count=S.tapCount;S.tapCount=0;
-  if(!S.touchUntil||performance.now()>=S.touchUntil)S.touchPrev=S.mood;
-  S.mood=count===1?'happy':count===2?'love':count===3?'confused':'angry';
-  S.touchUntil=performance.now()+2100;
-  if(count===1)S.hap=Math.min(100,S.hap+3);
-  if(count===2)S.hap=Math.min(100,S.hap+8);
-  mb();if(cfg.buz)beep();
- },550);
+ const count=S.tapCount;
+ if(count>=3){
+  v4React(count);
+  if(count===4)S.tapCount=0;
+  else v4TapTimer=setTimeout(()=>{S.tapCount=0},1000);
+ }else{
+  v4TapTimer=setTimeout(()=>{v4React(S.tapCount);S.tapCount=0},1000);
+ }
 }
 
 function rr(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));g.fill()}
