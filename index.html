@@ -71,7 +71,7 @@ V4 idle scenes ACTIVE: one of 10 mini-actions every 30 seconds when awake and id
 <div class="status" id="warns" aria-live="polite"></div>
 
 <div class="stage"><div class="scroll"><svg id="svg" viewBox="0 0 920 520" role="img" aria-label="ESP board wired to display, touch sensor and buzzer"></svg></div>
-<div class="tip">Hover or tap a wire to trace it. Tap the gold pad on the touch module.</div></div>
+<div class="tip">Hover or tap a wire to trace it. Tap the gold pad for a reaction. Hold for about 0.8 seconds and release to switch screens.</div></div>
 
 <section class="pet-stats" aria-label="Buddy’s pet meters">
  <div class="pet-stat" style="--fill:#a383d3"><label for="pet-Happiness">Happiness</label><output id="value-Happiness" for="pet-Happiness"></output><meter id="pet-Happiness" min="0" max="100"></meter></div>
@@ -172,7 +172,18 @@ function build(){
   hits+=`<path class="hit" data-i="${i}" d="${d}"/>`;
   rows+=`<tr class="r" data-i="${i}"><td><span class="sw" style="background:${c}"></span></td><td>${lab(w.sig,P)}</td><td>${pw(w.sig)?'Power':SN[w.sig]}</td><td>${w.mod.t} · ${w.pin}</td></tr>`});
  const sv=$('#svg');sv.setAttribute('viewBox',`0 0 920 ${H}`);sv.innerHTML=s+wires+hits;sv.classList.remove('dim');$('#tb').innerHTML=rows;
- const pad=$('#pad');if(pad){pad.onclick=tap;pad.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}}}
+ const pad=$('#pad');if(pad){let start=null;
+ pad.onpointerdown=()=>{start=performance.now()};
+ pad.onpointercancel=()=>{start=null};
+ pad.onclick=()=>{
+  const now=performance.now(), held=start===null?0:now-start;
+  start=null;
+  if(held>=600&&held<1200){
+   clearTimeout(v4TapTimer);S.tapCount=0;
+   const current=S.page<0?Math.floor(now/4000)%4:S.page;
+   document.querySelector('#pages button[data-v="'+((current+1)%4)+'"]').click();
+  }else if(held<600)tap();
+ };pad.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}}}
  const cv=$('#tft');g=cv?cv.getContext('2d'):null;
  warn(P);snip();
 }
