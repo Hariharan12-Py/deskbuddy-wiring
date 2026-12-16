@@ -385,7 +385,7 @@ function render(now){
   g.fillStyle='#e6f4ff';g.font='600 25px "IBM Plex Mono",monospace';g.textBaseline='middle';g.fillText(L[0],8,h*.27);g.fillText(L[1],8,h*.74);return}
  g.fillStyle='#000';g.fillRect(0,0,w,h);const s=Math.min(w,h)/240;g.setTransform(s,0,0,s,(w-240*s)/2,(h-240*s)/2);
  C=d>=3?'#00ffff':'#ffffff';SOFT=d>=3?'#6fffff':'#cfcfcf';DIM=d>=3?'#0058b8':'#8a8a8a';
- if(page===0){if((d===1||d===2)&&v4Scene>=0){g.save();g.setTransform(w/128,0,0,h/64,0,0);v4DrawScene(now);g.restore()}else (d===1||d===2?faceV4(now):face(now));}
+ if(page===0){if((d===1||d===2)&&v4Scene>=0){g.save();const os=Math.min(w/128,h/64);g.setTransform(os,0,0,os,(w-128*os)/2,(h-64*os)/2);v4DrawScene(now);g.restore()}else (d===1||d===2?faceV4(now):face(now));}
  else if(page===1){tx(8,10,'CLOCK',1.4);tx(8,106,t,d===4?2.3:2.3)}
  else if(page===2){tx(8,10,'FOCUS',1.4);tx(8,100,fmt(Math.ceil(left/1000)),3.6)}
  else{tx(8,10,'VIRTUAL PET',1.4);tx(8,96,'Happy '+S.hap,1.8);tx(8,128,'Energy '+S.en,1.8)}}
