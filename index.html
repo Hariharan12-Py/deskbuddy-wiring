@@ -231,25 +231,29 @@ function tx(x,y,t,sz){g.fillStyle=C;g.font=`${10*sz}px "IBM Plex Mono",monospace
 // V4 OLED preview mirrors the 128x64 firmware geometry and lid easing.
 function faceV4(now){
  const dt=S.v4Frame?Math.min(80,now-S.v4Frame):40;S.v4Frame=now;
- const sleepy=S.sleeping||S.mood==='sleepy';
- const target=(sleepy||S.eye===1)?.08:1,step=dt/110;
- S.v4Lid+=Math.sign(target-S.v4Lid)*Math.min(Math.abs(target-S.v4Lid),step);
- const sec=now/1000,dx=sleepy?0:Math.trunc(3*Math.sin(sec*.85)+2*Math.sin(sec*.37));
- const dy=sleepy?0:Math.trunc(2*Math.sin(sec*.63)),m=S.mood;
+ const sleepy=S.sleeping||S.mood==='sleepy',m=S.mood;
+ const sec=now/1000,tx=sleepy?0:4*Math.sin(sec*.85)+2*Math.sin(sec*.37),ty=sleepy?0:2*Math.sin(sec*.63);
+ S.v4Gx=(S.v4Gx??0)+(tx-(S.v4Gx??0))*Math.min(1,dt/190);
+ S.v4Gy=(S.v4Gy??0)+(ty-(S.v4Gy??0))*Math.min(1,dt/190);
+ S.v4Lids??=[1,1];
  g.save();g.translate(0,60);g.scale(240/128,240/128);
  for(let i=0;i<2;i++){
-  const x=Math.trunc((i?85.333:42.666)+dx),y=24+dy;
-  const wink=S.eye===(i===0?2:3);
-  const lid=wink?.08:S.v4Lid;
+  const wink=S.eye===(i===0?2:3),blink=S.eye===1;
+  const target=sleepy||blink||wink?.08:1;
+  const speed=dt/(target<S.v4Lids[i]?85:145);
+  S.v4Lids[i]+=Math.max(-speed,Math.min(speed,target-S.v4Lids[i]));
+  const lid=S.v4Lids[i],x=Math.trunc((i?85.333:42.666)+S.v4Gx),y=24+Math.trunc(S.v4Gy);
   let hh=Math.max(1,Math.trunc(14*lid)),hw=11;
   if(m==='surprised'&&!sleepy){hw=8;hh=Math.max(1,Math.trunc(17*lid))}
   if(m==='confused'&&i===1)hh=Math.max(2,hh-6);
-  if(m==='love'&&!sleepy&&!wink&&lid>.65){
-   ci(x-5,y-4,6,C);ci(x+5,y-4,6,C);tr(x-11,y-2,x+11,y-2,x,y+13,C);
-  }else if(hh<=3)rr(x-hw,y-1,hw*2,3,1,C);
+  if(m==='love'&&!sleepy&&lid>.65){ci(x-5,y-4,6,C);ci(x+5,y-4,6,C);tr(x-11,y-2,x+11,y-2,x,y+13,C)}
+  else if(hh<=3)rr(x-hw,y-1,hw*2,3,1,C);
   else rr(x-hw,y-hh,hw*2,hh*2,Math.min(6,hh),C);
-  if(m==='angry'&&!sleepy)ln(x-12,y-19+(i?5:0),x+12,y-19+(i?0:5),C);
-  else if(m==='confused'&&!sleepy)ln(x-11,y-20+(i?5:0),x+11,y-20+(i?0:5),C);
+  if(!sleepy){
+   if(m==='angry')ln(x-12,y-19+(i?5:0),x+12,y-19+(i?0:5),C);
+   else if(m==='confused')ln(x-11,y-20+(i?5:0),x+11,y-20+(i?0:5),C);
+   else if(m==='surprised')rr(x-9,y-22,18,1,0,C);
+  }
  }
  const my=53;
  if(sleepy){g.fillStyle=C;g.font='9px monospace';g.fillText('Zz',58,my)}
