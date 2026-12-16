@@ -70,6 +70,7 @@ V4 idle scenes ACTIVE: one of 10 mini-actions every 15 seconds when awake and id
 <div class="ctl">
  <div class="grp" id="moods"><span>V4 OLED expressions 👀 · Tap 3× Confused, 4× Angry (up to 1s apart)</span></div>
  <div class="grp" id="pages"><span>Screen (Face selected by default)</span></div>
+ <div class="grp" id="v4tests"><span>🧪 V4 animation debug (temporary) · Click any action</span></div>
  <div class="grp"><button id="tstart">Start timer</button><button id="treset">Reset</button><button id="play">Play</button><button id="care">Care</button></div>
 </div>
 
@@ -274,8 +275,13 @@ function face(now){
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
 // V4 ten idle mini-scenes, mirrored from the OLED firmware.
 const v4Scenes=['FLYING KISS','HERO LANDING','RESPAWN!','CRICKET SIX!','SLEEPY HEAD','TINY DANCE','PIXEL CHOMP','POWER UP!','AFTERNOON','VICTORY!'];
-let v4Scene=-1,v4LastScene=-1,v4SceneStart=0,v4NextScene=performance.now()+15000;
+let v4Scene=-1,v4LastScene=-1,v4SceneStart=0,v4NextScene=performance.now()+15000,v4Manual=false;
+const v4TestBox=$('#v4tests');
+v4Scenes.forEach((name,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+name;b.onclick=()=>{v4Scene=i;v4Manual=true;v4SceneStart=performance.now();S.page=0;pb();};v4TestBox.append(b)});
+const v4Stop=document.createElement('button');v4Stop.textContent='Stop / Auto';v4Stop.onclick=()=>{v4Manual=false;v4Scene=-1;v4NextScene=performance.now()+15000};v4TestBox.append(v4Stop);
 function v4IdleTick(now){
+ if(v4Manual)return;
+ if(cfg.disp!==1&&cfg.disp!==2){v4Scene=-1;return;}
  if(S.mood==='sleepy'||S.run||S.touchUntil||now-S.lastP<3500){
   v4Scene=-1;v4NextScene=now+15000;return;
  }
@@ -290,7 +296,8 @@ function v4DrawScene(now){
  if(v4Scene<0)return;
  const a=v4Scene,p=Math.floor((now-v4SceneStart)/250),x=20+p%9*10;
  g.fillStyle='#000';g.fillRect(0,0,128,64);
- g.fillStyle=C;g.font='8px monospace';g.fillText(v4Scenes[a],3,9);
+ g.save();g.beginPath();g.rect(0,0,128,64);g.clip();
+ g.fillStyle=C;g.font='7px monospace';g.fillText(v4Scenes[a],3,9);
  const dot=(xx,yy,r=2)=>ci(xx,yy,r,C);
  switch(a){
  case 0:rr(24,30,22,2,1,C);dot(80+p%4*4,28,4);dot(88+p%4*4,28,4);tr(76+p%4*4,29,92+p%4*4,29,84+p%4*4,43,C);break;
@@ -304,6 +311,7 @@ function v4DrawScene(now){
  case 8:g.strokeStyle=C;g.beginPath();g.arc(35,34,12,0,7);g.arc(80+p%5*3,35,9,0,7);g.arc(93+p%5*3,33,11,0,7);g.stroke();rr(72+p%5*3,44,38,1,0,C);break;
  default:rr(31,28,19,23,7,C);rr(78,28,19,23,7,C);for(let i=0;i<8;i++)dot((i*17+p*3)%128,18+(i*11+p*2)%39,1);g.fillText('WIN',53,43);
  }
+ g.restore();
 }
 function render(now){
  if(!g)return;const cv=g.canvas,w=cv.width,h=cv.height,d=cfg.disp,left=S.run?Math.max(0,S.left-(now-S.t0)):S.left;
@@ -316,7 +324,7 @@ function render(now){
   g.fillStyle='#e6f4ff';g.font='600 25px "IBM Plex Mono",monospace';g.textBaseline='middle';g.fillText(L[0],8,h*.27);g.fillText(L[1],8,h*.74);return}
  g.fillStyle='#000';g.fillRect(0,0,w,h);const s=Math.min(w,h)/240;g.setTransform(s,0,0,s,(w-240*s)/2,(h-240*s)/2);
  C=d>=3?'#00ffff':'#ffffff';SOFT=d>=3?'#6fffff':'#cfcfcf';DIM=d>=3?'#0058b8':'#8a8a8a';
- if(page===0){if((d===1||d===2)&&v4Scene>=0){g.save();g.setTransform(240/128,0,0,240/128,0,60);v4DrawScene(now);g.restore()}else (d===1||d===2?faceV4(now):face(now));}
+ if(page===0){if((d===1||d===2)&&v4Scene>=0){g.save();g.setTransform(w/128,0,0,h/64,0,0);v4DrawScene(now);g.restore()}else (d===1||d===2?faceV4(now):face(now));}
  else if(page===1){tx(8,10,'CLOCK',1.4);tx(8,106,t,d===4?2.3:2.3)}
  else if(page===2){tx(8,10,'FOCUS',1.4);tx(8,100,fmt(Math.ceil(left/1000)),3.6)}
  else{tx(8,10,'VIRTUAL PET',1.4);tx(8,96,'Happy '+S.hap,1.8);tx(8,128,'Energy '+S.en,1.8)}}
